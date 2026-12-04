@@ -103,6 +103,8 @@
     "mapaPorPracticar": "Por practicar",
     "mapaDominado": "Dominado",
     "mapaNota": "Cada barra: preguntas que ya respondiste bien en ese tema. Desde {p} %: Dominado.",
+    "mapaTemasIniciados": "{n} de {total} temas iniciados",
+    "mapaResumenNota": "Cada porcentaje: preguntas que ya respondiste bien. Toca una materia para ver sus temas.",
     "tablaTitulo": "Tabla",
     "tablaPosiciones": "Posiciones",
     "tablaPractica": "Mi práctica",

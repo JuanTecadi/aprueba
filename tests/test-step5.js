@@ -159,8 +159,8 @@ async function playAll(p, pattern) {   // pattern(i) = answer correctly?
     await q.waitForTimeout(400); await visit('11-resultado');
     await q.click('#mis'); await q.locator('.rrow').nth(1).click(); await q.waitForTimeout(60); await visit('12-respuestas');
     await rail(q, 'home'); await visit('12b-pruebas-mensaje');   // 17 Nov 2026: the personal message under the greeting
-    await rail(q, 'progreso'); await visit('13-mapa-todo');
-    for (const m of ['CIE', 'LEN', 'MAT', 'SOC']) { await q.click(`[data-mat="${m}"]`); await q.waitForTimeout(60); await visit(`14-mapa-${m}`); }
+    await rail(q, 'progreso'); await visit('13-mapa-resumen');
+    for (const m of ['CIE', 'LEN', 'MAT', 'SOC']) { await rail(q, 'progreso'); await q.click(`.ptile[data-go="${m}"]`); await q.waitForTimeout(60); await visit(`14-mapa-${m}`); }
     await rail(q, 'tabla'); await q.waitForTimeout(150); await visit('15-tabla-posiciones');
     if (w < 960) { await q.click('#tfbtn'); await q.waitForTimeout(350); await visit('15b-tabla-filtro'); await q.keyboard.press('Escape'); await q.waitForTimeout(60); }   // the filter panel
     await q.click('[data-tv="prac"]'); await q.waitForTimeout(60); await visit('16-tabla-practica');

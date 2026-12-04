@@ -45,6 +45,7 @@ FIXED = {
     # Progreso (maps)
     "mapaTodoTab": ["grado"], "mapaTodoTitulo": [], "mapaTitulo": ["materia"], "mapaAunNo": [],
     "mapaPorPracticar": [], "mapaDominado": [], "mapaNota": ["p"],
+    "mapaTemasIniciados": ["n", "total"], "mapaResumenNota": [],
     # Tabla: «Posiciones» and «Mi práctica»
     "tablaTitulo": [], "tablaPosiciones": [], "tablaPractica": [], "tablaSemana": [], "tablaMes": [],
     "tablaSiempre": [], "tablaSwitch": [], "tablaDentroNota": [], "tablaFueraNota": [],

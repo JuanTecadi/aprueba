@@ -77,7 +77,9 @@ const own = async p => { await rail(p, 'tabla'); await p.waitForTimeout(250); co
   ok('4to: the points chip shows 140', (await ptsNum(p)) === 140);
   ok('4to: own row on the 4to board = 140', (await own(p)) === 140);
   await rail(p, 'progreso');
-  ok('4to: map tab «Todo 4to», no icons on the rows', (await p.locator('[data-mat="ALL"]').innerText()) === 'Todo 4to' && (await p.locator('.mtr .mti').count()) === 0);
+  ok('4to: the summary «Todo 4to»', (await p.locator('.pgr b').innerText()) === 'Todo 4to');
+  await p.click('[data-go="CIE"]'); await p.waitForTimeout(80);
+  ok('4to: the Ciencias map shows the Tema numbers (no icons) and the small tile «Todo 4to»', (await p.locator('.tc4 .tch .ic').count()) === 0 && (await p.locator('.pmt.pmg b').innerText()) === 'Todo 4to');
 
   // Configuración: the grade row, «Cambiar», «‹ Volver» leaves without changing
   await rail(p, 'config');
@@ -105,7 +107,8 @@ const own = async p => { await rail(p, 'tabla'); await p.waitForTimeout(250); co
   await shot(p, 'A3-home-6to');
   ok('6to: own row on the 6to board shows «–» (no points in 6to)', (await own(p)) === 0);
   await rail(p, 'progreso');
-  ok('6to: the map shows nothing started (the 4to answers stay in 4to)', (await p.locator('.mtr.lv0').count()) === 48);
+  ok('6to: the summary shows nothing started (the 4to answers stay in 4to)', (await p.locator('.ppct').allInnerTexts()).every(x => x === '0 %')
+    && (await p.locator('.pini').allInnerTexts()).every(x => x.startsWith('0 ')));
   const ids6 = await playTodo(p, i => i < 5);
   ok('6to Prueba: only 6to questions', ids6.every(id => /^[A-Z]{3}6-/.test(id)));
   db = await mockdb(p);

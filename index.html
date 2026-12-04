@@ -900,6 +900,69 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
   .wmpil, body.has-rail .wmpil { left: 14px; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); padding: 5px 10px 6px; border-width: 2px; }
   .wmpil b { font-size: 15px; } .wmpil small { font-size: 10px; }
 }
+
+/* Progreso summary (3 Dec 2026): the grade on a yellow tile, then the four Materia tiles with their percentage */
+.pgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 8px; }
+.pgr { grid-column: 1 / -1; min-height: 110px; border-radius: 22px; background: var(--sun); color: var(--ink); display: flex; align-items: center; gap: 18px; padding: 0 28px; box-sizing: border-box; }
+.pgr .ic { width: 52px; height: 52px; flex: none; }
+.pgr b { font-family: var(--display); font-weight: 800; font-size: 28px; white-space: nowrap; }
+.pgr .ptrk { flex: 1; background: rgba(22,33,58,.14); } .pgr .ptrk i { background: var(--ink); }
+.pgr .ppct { font-size: 40px; min-width: 110px; text-align: right; }
+.ptile { min-height: 230px; border: 0; border-radius: 22px; color: #fff; display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 20px; box-sizing: border-box; text-align: left; font: inherit; min-width: 0; }
+.ptile.m-CIE { background: var(--cie-t); } .ptile.m-LEN { background: var(--len-t); }
+.ptile.m-MAT { background: var(--mat-tile); } .ptile.m-SOC { background: var(--soc-t); }
+.ptile:active { transform: translateY(1px); }
+.pth { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.pth .ic { width: 40px; height: 40px; stroke-width: 1.8; flex: none; }
+.ptn { font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1.1; }
+.pgr .ppct { margin-top: 0; }
+.pth .ar2 { margin-left: auto; font-size: 28px; line-height: 1; }
+.pdom { margin-left: auto; background: #fff; color: var(--ink); border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.ppct { font-family: var(--display); font-weight: 800; font-size: 48px; line-height: 1; margin-top: auto; white-space: nowrap; }
+.ptrk { display: block; height: 14px; border-radius: 7px; background: rgba(255,255,255,.3); overflow: hidden; }
+.ptrk i { display: block; height: 100%; border-radius: 7px; background: #fff; }
+.pini { font-size: 15px; font-weight: 700; color: #fff; }
+@media (min-width: 600px) and (max-width: 959px) {
+  .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ptile { min-height: 200px; }
+}
+@media (max-width: 599px) {
+  .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .pgr { min-height: 86px; padding: 0 16px; gap: 12px; flex-wrap: wrap; }
+  .pgr .ic { width: 36px; height: 36px; } .pgr b { font-size: 22px; } .pgr .ppct { font-size: 30px; min-width: 0; margin-left: auto; }
+  .pgr .ptrk { order: 9; flex-basis: 100%; margin-bottom: 14px; }
+  .pgr { padding-top: 12px; }
+  .ptile { min-height: 170px; padding: 14px; gap: 8px; }
+  .pth { min-height: 30px; } .pth .ic { width: 30px; height: 30px; } .ptn { font-size: 18px; } .pth .ar2 { display: none; }
+  .pdt { display: none; }
+  .ppct { font-size: 36px; } .pini { font-size: 13px; }
+}
+
+/* The small tiles on a Materia map (3 Dec 2026): «Todo [grado]» and the four Materias; name over the % */
+.pmini { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 4px 0 16px; }
+.pmt { height: 62px; border: 0; border-radius: 16px; color: #fff; display: grid; grid-template-columns: 26px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px;
+  align-content: center; align-items: center; padding: 0 12px; box-sizing: border-box; font: inherit; text-align: left; min-width: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+.pmt.m-CIE { background: var(--cie-t); } .pmt.m-LEN { background: var(--len-t); }
+.pmt.m-MAT { background: var(--mat-tile); } .pmt.m-SOC { background: var(--soc-t); }
+.pmt.pmg { background: var(--sun); color: var(--ink); box-shadow: none; }
+.pmt .ic { width: 26px; height: 26px; stroke-width: 1.9; grid-row: 1 / 3; }
+.pmt b { font-family: var(--display); font-weight: 800; font-size: 16px; line-height: 1.15; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pmt span { font-family: var(--display); font-weight: 800; font-size: 15px; line-height: 1.15; white-space: nowrap; }
+.pmt[aria-pressed="true"] { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--sun); }
+.pmt:active { transform: translateY(1px); }
+@media (max-width: 959px) {
+  .pmini { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pmt { padding: 0 10px; column-gap: 8px; grid-template-columns: 22px minmax(0, 1fr); } .pmt .ic { width: 22px; height: 22px; } .pmt b { font-size: 15px; }
+  .pmt.pmg { grid-column: 1 / -1; height: 56px; grid-template-columns: 26px auto auto; justify-content: start; }
+  .pmt.pmg .ic { grid-row: auto; } .pmt.pmg span { margin-left: 6px; }
+}
+@media (max-width: 599px) {
+  .pmini { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .pmt { height: 60px; column-gap: 8px; grid-template-columns: 24px minmax(0, 1fr); } .pmt .ic { width: 24px; height: 24px; }
+  .pmt b { font-size: 15px; } .pmt span { font-size: 14px; }
+  /* the long Progreso titles take their own line on phones, so they never run under the sound and points buttons */
+  body.v-progreso .info .tt { order: 3; flex-basis: 100%; }
+}
 </style>
 </head>
 <body>
@@ -1426,7 +1489,7 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
   }
 
   /* ---------- views ---------- */
-  function go(view, extra = {}) { if (view !== state.view) { state.introLine = null; if (view !== 'home') state.homeLine = null; } if (view === 'tabla' && state.view !== 'tabla') { tablaCache = {}; state.tView = 'pos'; }   /* fresh board, «Posiciones» first */ if (view === 'progreso' && state.view !== 'progreso') state.mapMateria = 'ALL';   /* the map opens on Todo 5to */ if (view === 'ayuda' && !('video' in extra)) state.video = null;   /* Ayuda opens on the list (23 Nov 2026) */ Object.assign(state, { view }, extra); render(); window.scrollTo(0, 0); }
+  function go(view, extra = {}) { if (view !== state.view) { state.introLine = null; if (view !== 'home') state.homeLine = null; } if (view === 'tabla' && state.view !== 'tabla') { tablaCache = {}; state.tView = 'pos'; }   /* fresh board, «Posiciones» first */ if (view === 'progreso' && !('mapMateria' in extra)) state.mapMateria = 'ALL';   /* Progreso opens on the summary (3 Dec 2026) */ if (view === 'ayuda' && !('video' in extra)) state.video = null;   /* Ayuda opens on the list (23 Nov 2026) */ Object.assign(state, { view }, extra); render(); window.scrollTo(0, 0); }
 
   // Shared piece (30 Oct 2026): Profe Ariel large with the bubble above; v0.3: returns nothing
   const bigCoach = () => '';   // v0.3: see coach()
@@ -1999,7 +2062,7 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
   }
 
   /* ---------- Progreso (v0.3 step 4, 8 Nov 2026): «Mapa de conocimientos» ----------
-     Segmented tabs: Todo 5to and each Materia. Level colour scale of the Materia (8 Nov 2026): levels 1 to 4 are light
+     Summary of the grade and the four Materias (3 Dec 2026), then one Materia's map. Level colour scale of the Materia (8 Nov 2026): levels 1 to 4 are light
      tints of the Materia colour with navy text, level 5 «Dominado» the full Materia text tone with white text.
      Not started (no question answered): white with a dashed outline, «Aún no». Not active yet: a faint outline.
      No points on the maps (4 Nov 2026), no mascot, no Subtemas (hidden from students since 8 Nov 2026). */
@@ -2010,43 +2073,48 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
   // The Materia's scale as CSS variables: --t text tone, --v1…--v4 tints, --ns/--nb not-started card, --rb not-started row
   const MSCALE = id => { const k = id.toLowerCase();
     return `--t:var(--${k}-t);--v1:var(--${k}-v1);--v2:var(--${k}-v2);--v3:var(--${k}-v3);--v4:var(--${k}-v4);--ns:var(--${k}-ns);--nb:var(--${k}-nb);--rb:var(--${k}-rb)`; };
-  // One segmented-control button; the Materia buttons carry a small square in the Materia fill
-  const segBtn = (attr, val, on, label, mid) => `<button data-${attr}="${val}" aria-pressed="${on}">${mid ? `<i class="mdot" style="background:var(--${mid.toLowerCase()})" aria-hidden="true"></i>` : ''}${esc(label)}</button>`;
-  const mapTabs = cur => `<div class="segrow"><div class="seg" role="group" aria-label="${esc(t('textos.mapaTodoTitulo'))}">`
-    + segBtn('mat', 'ALL', cur === 'ALL', t('textos.mapaTodoTab'))
-    + BANK.materias.map(x => segBtn('mat', x.id, x.id === cur, x.name, x.id)).join('') + `</div></div>`;
-  const bindMapTabs = () => app.querySelectorAll('[data-mat]').forEach(b => b.onclick = () => { state.mapMateria = b.dataset.mat; render(); window.scrollTo(0, 0); });
 
-  // Todo 5to: four Materia columns (white cards), each with the Materia icon, name and «›» (opens that Materia's map)
-  // and 12 named rows coloured by level; a one-line key under the map.
+  // One segmented-control button (used by the Tabla); the Materia buttons carry a small square in the Materia fill
+  const segBtn = (attr, val, on, label, mid) => `<button data-${attr}="${val}" aria-pressed="${on}">${mid ? `<i class="mdot" style="background:var(--${mid.toLowerCase()})" aria-hidden="true"></i>` : ''}${esc(label)}</button>`;
+
+  // Summary (3 Dec 2026; replaces the Todo map of 48 Tema rows): the grade on a full-width yellow tile (not a button),
+  // then the four Materias as solid tiles in their dark tone, each a button that opens its map. Each shows the share
+  // of its questions answered correctly at least once (rounded down, as the Tema cards), a bar, the Temas started
+  // («3 de 12 temas iniciados») and «✓ Dominado» from level 5. Grade % = the same share over all the grade's questions.
+  const sumOf = list => list.reduce((a, x) => ({ c: a.c + (x ? x.c : 0), n: a.n + (x ? x.n : 0) }), { c: 0, n: 0 });
+  const matPct = (S, m) => { const temas = temaSlots(m).filter(x => x.tema), st = temas.map(x => S[m.id + '|' + x.tema.id]);
+    return { p: pctOf(sumOf(st)), ini: st.filter(started).length, total: temas.length }; };
+  const gradoPct = S => pctOf(sumOf(BANK.materias.map(m => sumOf(temaSlots(m).filter(x => x.tema).map(x => S[m.id + '|' + x.tema.id])))));
+  // The small tiles across the top of a Materia map (3 Dec 2026): «Todo [grado]» (yellow, back to the summary) and the
+  // four Materias (icon, name and %, the current one ringed); one tap moves to another Materia's map.
+  const miniTiles = (S, cur) => `<div class="pmini" role="group" aria-label="${esc(t('textos.mapaTodoTitulo'))}">`
+    + `<button class="pmt pmg" data-go="ALL" aria-label="${esc(t('textos.mapaTodoTab', { grado: G() }))}: ${gradoPct(S)} %">${micon('ALL')}<b>${esc(t('textos.mapaTodoTab', { grado: G() }))}</b><span>${gradoPct(S)} %</span></button>`
+    + BANK.materias.map(m => {
+    const { p } = matPct(S, m);
+    return `<button class="pmt m-${m.id}" data-go="${m.id}" aria-pressed="${m.id === cur}" aria-label="${esc(t('textos.mapaDe', { materia: m.name }))}: ${p} %">${micon(m.id)}<b>${esc(m.name)}</b><span>${p} %</span></button>`;
+  }).join('') + '</div>';
+  const bindGo = () => app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { state.mapMateria = b.dataset.go; render(); window.scrollTo(0, 0); });
   function viewMapaTodo(S) {
     head({ title: t('textos.mapaTodoTitulo'), pill: true });
-    const cols = BANK.materias.map(m => {
-      const rows = temaSlots(m).map(({ n, tema: x }) => {
-        if (!x) return `<li class="mtr off"><b>${n}</b><span>${esc(t('textos.temaN', { n }))}</span></li>`;
-        const lv = lvOf(S[m.id + '|' + x.id]), sr = lv === 0 ? t('textos.mapaAunNo') : lv === LVMAX() ? t('textos.mapaDominado') : '';
-        const ti = temaIcon(m.id, x.id);
-        return `<li class="mtr lv${lv}" title="${esc(x.name)}">${ti ? `<span class="mti">${ti}</span><span class="sr">${esc(t('textos.temaN', { n }))} · </span>` : `<b>${n}</b>`}<span>${esc(x.name)}</span>${sr ? `<span class="sr"> · ${esc(sr)}</span>` : ''}</li>`;
-      }).join('');
-      // 16 Nov 2026: the whole Materia card is one button that opens that Materia's map («Mapa de Ciencias»);
-      // the rows have no action of their own (role="button": a native button cannot hold a list)
-      return `<section class="mcol" role="button" tabindex="0" aria-label="${esc(t('textos.mapaDe', { materia: m.name }))}" data-go="${m.id}" style="${MSCALE(m.id)}">
-          <div class="mch"><span class="mchi">${micon(m.id)}</span><b>${esc(m.name)}</b><span class="ar2" aria-hidden="true">›</span></div>
-          <ol class="mrows">${rows}</ol></section>`;
+    const dom = p => p >= Math.round(CFG.niveles[LVMAX() - 1].desde * 100);
+    const bar = p => `<span class="ptrk" aria-hidden="true"><i style="width:${p}%"></i></span>`;
+    const tiles = BANK.materias.map(m => {
+      const { p, ini, total } = matPct(S, m);
+      const lineT = t('textos.mapaTemasIniciados', { n: ini, total });
+      return `<button class="ptile m-${m.id}" data-go="${m.id}" aria-label="${esc(t('textos.mapaDe', { materia: m.name }))}: ${p} %. ${esc(lineT)}">
+          <span class="pth">${micon(m.id)}${dom(p) ? `<span class="pdom">✓<span class="pdt"> ${esc(t('textos.mapaDominado'))}</span></span>` : '<span class="ar2" aria-hidden="true">›</span>'}</span><b class="ptn">${esc(m.name)}</b>
+          <span class="ppct">${p} %</span>${bar(p)}<span class="pini">${esc(lineT)}</span></button>`;
     }).join('');
-    const sw = n => `<i class="sw4 lv${n}" aria-hidden="true"></i>`;
+    const g = gradoPct(S);
     app.innerHTML = `
       <section class="page mapw">
-        ${mapTabs('ALL')}
-        <div class="mcols">${cols}</div>
-        <p class="mkey" style="${MSCALE('CIE')}"><span>${esc(t('textos.mapaPorPracticar'))}</span>${[0, 1, 2, 3, 4, 5].map(sw).join('')}<span>${esc(t('textos.mapaDominado'))}</span></p>
+        <div class="pgrid">
+          <div class="pgr" role="group" aria-label="${esc(t('textos.mapaTodoTab', { grado: G() }))}: ${g} %">${micon('ALL')}<b>${esc(t('textos.mapaTodoTab', { grado: G() }))}</b>${bar(g)}<span class="ppct">${g} %</span></div>
+          ${tiles}
+        </div>
+        <p class="mnote">${esc(t('textos.mapaResumenNota'))}</p>
       </section>`;
-    bindMapTabs();
-    app.querySelectorAll('[data-go]').forEach(b => {
-      const open = () => { state.mapMateria = b.dataset.go; render(); window.scrollTo(0, 0); };
-      b.onclick = open;
-      b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
-    });
+    bindGo();
   }
 
   // One Materia (deep Materia background): 12 Tema cards (4 × 3) coloured by level, with the Tema icon (or none until
@@ -2057,7 +2125,7 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
     if (!state.mapMateria) state.mapMateria = 'ALL';
     if (state.mapMateria === 'ALL') return viewMapaTodo(S);
     const m = materia(state.mapMateria);
-    head({ title: t('textos.mapaTitulo', { materia: m.name }), pill: true });
+    head({ back: ['back', 'textos.volver', () => { state.mapMateria = 'ALL'; render(); window.scrollTo(0, 0); }], title: t('textos.mapaTitulo', { materia: m.name }), pill: true });
     const cards = temaSlots(m).map(({ n, tema: x }) => {
       if (!x) return `<div class="tc4 off"><span class="tch">${esc(t('textos.temaN', { n }))}</span></div>`;
       const s = S[m.id + '|' + x.id], lv = lvOf(s), p = pctOf(s);
@@ -2068,11 +2136,12 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
     }).join('');
     app.innerHTML = `
       <section class="page mapw">
-        ${mapTabs(m.id)}
+        ${miniTiles(S, m.id)}
         <div class="tcards" style="${MSCALE(m.id)}">${cards}</div>
+        <p class="mkey" style="${MSCALE(m.id)}"><span>${esc(t('textos.mapaPorPracticar'))}</span>${[0, 1, 2, 3, 4, 5].map(n => `<i class="sw4 lv${n}" aria-hidden="true"></i>`).join('')}<span>${esc(t('textos.mapaDominado'))}</span></p>
         <p class="mnote">${esc(t('textos.mapaNota', { p: Math.round(CFG.niveles[LVMAX() - 1].desde * 100) }))}</p>
       </section>`;
-    bindMapTabs();
+    bindGo();
   }
 
   /* ---------- Tabla (v0.3 step 4, 8 Nov 2026; board logic from v0.2 step 5, 4 Nov 2026) ----------
@@ -2270,6 +2339,7 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
     const wm = document.getElementById('wmpil');   // 24 Nov 2026: the «Versión piloto» watermark
     if (wm) { if (!wm.innerHTML) wm.innerHTML = piloto(); wm.hidden = v === 'login'; }
     document.body.classList.toggle('v-preg', v === 'pregunta');   // 9 Nov 2026: information area aligned with the question card
+    document.body.classList.toggle('v-progreso', v === 'progreso');   // 3 Dec 2026: the phone title on its own line
     document.body.classList.toggle('v-tabla', v === 'tabla');     // Tabla redesign: the view switch in the title row
     document.body.classList.toggle('tinted', !!(read || deep));
     const tone = read && read !== 'ALL' ? read : deep;
