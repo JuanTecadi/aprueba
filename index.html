@@ -1912,7 +1912,7 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
   }
 
   // End of Prueba (8 Nov 2026): the back of the card. Band with the launching icon; label, «¡Terminaste la prueba!»,
-  // the score, «+N puntos», the message with no label; «Mis respuestas» and «Otra prueba». The chivo beside the card.
+  // the score, «+N puntos», the message with no label; «Mis respuestas» and «Otra prueba» (back to the chooser). The chivo beside the card.
   // Time is recorded, not shown.
   const pickOf = R => ({ tipo: R.tipo, mid: R.materia, tid: R.tema });
   function resultLabel(R) {
@@ -1957,7 +1957,9 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
         </div>
         <img class="rchivo" src="${chivo(state.festejo ? 'festejo' : 'saludo')}" alt="" aria-hidden="true">
       </div></section>`;
-    document.getElementById('again').onclick = () => go('intro', { pick: pickOf(R) });
+    // «Otra prueba» (3 Dec 2026): back to where the student chooses: a Tema or Todo [Materia] Prueba → that Materia's
+    // screen; Todo [grado] → the main page.
+    document.getElementById('again').onclick = () => R.tipo === 'grado' ? go('home') : go('materia', { materia: R.materia });
     document.getElementById('mis').onclick = () => go('respuestas');
   }
 

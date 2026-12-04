@@ -183,7 +183,7 @@ async function visits(p, k) {   // the message on k visits to the main page
       return { puntos: pr.puntos, racha: pr.bono_racha, bonos: d.answers.filter(a => a.prueba_id === pr.id).sort((a, b) => a.posicion - b.posicion).map(a => a.bono).join() }; });
     ok(`${tag} saved as shown: 100 points, racha bonus 50, aciertos 0×6 then 10×4`, saved.puntos === 100 && saved.racha === 50 && saved.bonos === '0,0,0,0,0,0,10,10,10,10', [JSON.stringify(saved)]);
     // a second Prueba the same day: no new day, no racha line, no sticker
-    await q.click('#again'); await q.waitForTimeout(350); await q.click('#start'); await q.waitForTimeout(80);
+    await q.click('#again'); await q.waitForTimeout(150); await q.click('[data-t="T01"]'); await q.waitForTimeout(350); await q.click('#start'); await q.waitForTimeout(80);
     for (let i = 0; i < 10; i++) { const qq = byStem[(await q.locator('.qstem').innerText()).replace(/\s+/g, ' ').trim()]; await q.click(`.qo[data-o="${(qq.correct + (i % 2)) % qq.options.length}"]`); await q.waitForTimeout(30); await q.click('#next'); await q.waitForTimeout(30); }
     await q.waitForTimeout(500);
     ok(`${tag} second Prueba the same day: no sticker, no racha line, no aciertos line`, (await q.locator('.stk').count()) === 0 && (await q.locator('.rline').count()) === 1);

@@ -154,16 +154,18 @@ async function playAll(p, right) {
     await p.click('#back'); await p.waitForTimeout(60);
     ok(`${tag} Volver: same result and message, no second flip`, (await p.locator('.smsg').innerText()) === msg && (await p.locator('.gcard.flip').count()) === 0);
     await p.click('#again'); await p.waitForTimeout(60);
-    ok(`${tag} Otra prueba: the same Tema intro`, (await p.locator('.gcard h2').innerText()) === T01);
+    ok(`${tag} Otra prueba after a Tema: the Ciencias screen (3 Dec 2026)`, (await p.locator('#top h1').innerText()) === 'Ciencias' && (await p.locator('#all').count()) === 1 && (await p.locator('.gcard').count()) === 0);
 
     // Todo Ciencias, all wrong → below 50%: Saludo, low band; location line «Tema N · Tema»
-    await p.click('#back'); await p.click('#all'); await p.click('#start'); await p.waitForTimeout(60);
+    await p.click('#all'); await p.click('#start'); await p.waitForTimeout(60);
     ok(`${tag} Todo Ciencias: no chip; the band shows the question's Tema`, (await p.locator('.pchip').count()) === 0 && /^Ciencias · /.test(await p.locator('.qloc').innerText()));
     await playAll(p, false);
     ok(`${tag} Result below 50%: Saludo pose, low band`, (await p.locator('.rchivo').getAttribute('src')) === 'img/chivo-saludo.svg' && TEXTOS.resumen.bajo.map(x => x.texto).includes(await p.locator('.smsg').innerText()));
     ok(`${tag} Result Todo Ciencias: label`, (await p.locator('.glbl').innerText()) === 'TODO CIENCIAS');
     await p.click('#mis'); await p.waitForTimeout(60);
     ok(`${tag} Mis respuestas Todo Ciencias: «Tema N · Tema» on every row`, (await p.locator('.rloc').count()) === 10 && /^Tema \d+ · /.test(await p.locator('.rloc').first().innerText()));
+    await p.click('#back'); await p.waitForTimeout(60); await p.click('#again'); await p.waitForTimeout(60);
+    ok(`${tag} Otra prueba after Todo Ciencias: the Ciencias screen`, (await p.locator('#top h1').innerText()) === 'Ciencias' && (await p.locator('#all').count()) === 1);
 
     // Todo 5to: chip and location line with the Materia
     await p.click('[data-rail="home"]'); await p.click('#c-grado'); await p.click('#start'); await p.waitForTimeout(60);
@@ -175,6 +177,8 @@ async function playAll(p, right) {
     await shot('10-resultado-todo');
     await p.click('#mis'); await p.waitForTimeout(60);
     ok(`${tag} Mis respuestas Todo 5to: Materia icon, name › Tema`, (await p.locator('.rloc').count()) === 10 && (await p.locator('.rloc svg').count()) === 10 && / › /.test(await p.locator('.rloc').first().innerText()));
+    await p.click('#back'); await p.waitForTimeout(60); await p.click('#again'); await p.waitForTimeout(60);
+    ok(`${tag} Otra prueba after Todo 5to: the main page`, (await p.locator('#c-grado').count()) === 1 && (await p.locator('[data-m="CIE"]').count()) === 1);
     ok(`${tag} no page errors`, p.errs.length === 0); if (p.errs.length) console.log(p.errs);
     await p.context().close();
   }
