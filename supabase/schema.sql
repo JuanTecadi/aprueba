@@ -370,3 +370,121 @@ begin
 end $$;
 revoke all on function public.tabla_posiciones(text, text, int, text, text, int, text) from public, anon;
 grant execute on function public.tabla_posiciones(text, text, int, text, text, int, text) to authenticated;
+
+-- ---------- Thumbs archive (migration ratings_archivo, applied 3 December 2026) ----------
+-- Thumbs reset by a thumbs review. RLS on and no policies: author and dashboard only.
+create table if not exists public.ratings_archivo (
+  id bigint generated always as identity primary key,
+  student_id uuid not null,
+  question_id text not null,
+  valor smallint not null,
+  updated_at timestamptz,
+  archivado_el timestamptz not null default now(),
+  revision text not null
+);
+comment on table public.ratings_archivo is 'Thumbs archived by the thumbs review when a question is fixed or kept; the live count in ratings starts again at zero. Author and dashboard only.';
+create index if not exists ratings_archivo_question_idx on public.ratings_archivo (question_id);
+alter table public.ratings_archivo enable row level security;
+revoke all on public.ratings_archivo from anon, authenticated;
+
+-- ---------- Weekly summary (migration resumen_semanal, applied 9 December 2026) ----------
+-- Author only: totals, new members (with email), top 10 by Pruebas, top 10 weekly points per grade.
+-- Run in the dashboard SQL editor: select * from backstage.resumen_semanal();  (last full week, Venezuela time)
+
+-- Accounts left out of the weekly summary (the author's own). Rows are data, added in the dashboard
+-- or through the connector, never in this file.
+create table if not exists backstage.cuentas_excluidas (
+  student_id uuid primary key references public.students(id) on delete cascade,
+  nota text,
+  created_at timestamptz not null default now()
+);
+alter table backstage.cuentas_excluidas enable row level security;
+revoke all on backstage.cuentas_excluidas from public, anon, authenticated;
+
+create or replace function backstage.resumen_semanal(
+  p_fecha date default null,               -- any day of the week wanted; empty = last full week
+  p_inicio_semana text default 'lunes',    -- Ajustes: inicioSemana
+  p_zona text default 'America/Caracas')   -- Ajustes: zonaHoraria
+returns table(
+  seccion text, grado text, rango integer, apodo text, email text, alta date,
+  pruebas integer, pruebas_total integer, puntos integer, en_tabla boolean,
+  dato text, esta_semana integer, semana_anterior integer)
+language plpgsql stable security definer set search_path to ''
+as $$
+declare
+  hoy date := (now() at time zone p_zona)::date;
+  ref date;
+  ini date;
+  desde timestamptz; hasta timestamptz; desde_ant timestamptz;
+begin
+  if p_inicio_semana not in ('lunes', 'domingo') then raise exception 'inicio_semana must be lunes or domingo'; end if;
+  ref := coalesce(p_fecha, hoy - 7);
+  ini := case p_inicio_semana when 'lunes' then date_trunc('week', ref)::date
+             else (date_trunc('week', ref + 1) - interval '1 day')::date end;
+  desde := ini::timestamp at time zone p_zona;
+  hasta := (ini + 7)::timestamp at time zone p_zona;
+  desde_ant := (ini - 7)::timestamp at time zone p_zona;
+  return query
+  with excl as (select e.student_id from backstage.cuentas_excluidas e),
+  todas as (
+    select p.* from public.pruebas p where p.finished_at >= desde and p.finished_at < hasta),
+  sem as (select t.* from todas t where t.student_id not in (select student_id from excl)),
+  ant as (
+    select p.* from public.pruebas p where p.finished_at >= desde_ant and p.finished_at < desde
+      and p.student_id not in (select student_id from excl)),
+  tot as (
+    select 1 as o, 'Semana'::text as d, null::int as a, null::int as b
+    union all select 2, 'Testers activos', (select count(distinct student_id) from sem)::int, (select count(distinct student_id) from ant)::int
+    union all select 3, 'Pruebas', (select count(*) from sem)::int, (select count(*) from ant)::int
+    union all select 4, 'Cuentas nuevas',
+      (select count(*) from public.students s where s.created_at >= desde and s.created_at < hasta
+         and s.id not in (select student_id from excl))::int,
+      (select count(*) from public.students s where s.created_at >= desde_ant and s.created_at < desde
+         and s.id not in (select student_id from excl))::int
+    union all select 5, 'Pruebas de cuentas excluidas (no incluidas arriba)',
+      (select count(*) from todas t where t.student_id in (select student_id from excl))::int, null),
+  nuevos as (
+    select s.grado, s.nickname, u.email::text as email, (s.created_at at time zone p_zona)::date as alta
+    from public.students s left join auth.users u on u.id = s.id
+    where s.created_at >= desde and s.created_at < hasta and s.id not in (select student_id from excl)),
+  cuenta as (
+    select s.grado, s.nickname, u.email::text as email, s.leaderboard,
+           (select count(*) from sem x where x.student_id = s.id)::int as n,
+           (select count(*) from public.pruebas x where x.student_id = s.id)::int as n_total
+    from public.students s left join auth.users u on u.id = s.id
+    where s.id not in (select student_id from excl)),
+  top_p as (
+    select c.*, (rank() over (order by c.n desc))::int as r from cuenta c where c.n > 0),
+  pts as (
+    select x.student_id, x.grado,
+           sum(x.puntos + x.bono_racha)::int
+           + coalesce((select sum(a.bono) from public.answers a join sem y on y.id = a.prueba_id
+                       where y.student_id = x.student_id and y.grado = x.grado), 0)::int as total,
+           count(*)::int as n
+    from sem x group by x.student_id, x.grado),
+  top_s as (
+    select t.*, (rank() over (partition by t.grado order by t.total desc))::int as r
+    from pts t where t.total > 0),
+  filas as (
+    select '1 Totales' as c1, null::text as c2, null::int as c3, null::text as c4, null::text as c5, null::date as c6,
+           null::int as c7, null::int as c8, null::int as c9, null::boolean as c10,
+           case when t.o = 1 then 'Semana del ' || to_char(ini, 'DD/MM/YYYY') || ' al ' || to_char(ini + 6, 'DD/MM/YYYY') else t.d end as c11,
+           t.a as c12, t.b as c13, t.o as k1, null::text as k2
+    from tot t
+    union all
+    select '2 Nuevos', n.grado, null, n.nickname, n.email, n.alta, null, null, null, null, null, null, null,
+           0, to_char(n.alta, 'YYYYMMDD') || coalesce(n.email, '') from nuevos n
+    union all
+    select '3 Top Pruebas', c.grado, c.r, c.nickname, c.email, null, c.n, c.n_total, null, c.leaderboard, null, null, null,
+           c.r, lower(coalesce(c.nickname, c.email, ''))
+    from top_p c where c.r <= 10
+    union all
+    select '4 Top puntos', t.grado, t.r, s.nickname, u.email::text, null, t.n, null, t.total, s.leaderboard, null, null, null,
+           t.r, t.grado || lower(coalesce(s.nickname, u.email, ''))
+    from top_s t join public.students s on s.id = t.student_id left join auth.users u on u.id = s.id
+    where t.r <= 10)
+  select f.c1, f.c2, f.c3, f.c4, f.c5, f.c6, f.c7, f.c8, f.c9, f.c10, f.c11, f.c12, f.c13
+  from filas f
+  order by f.c1, case when f.c1 = '4 Top puntos' then f.c2 end, f.k1, f.k2;
+end $$;
+revoke all on function backstage.resumen_semanal(date, text, text) from public, anon, authenticated;
