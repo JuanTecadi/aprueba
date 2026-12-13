@@ -373,7 +373,7 @@ body.s-read .rail .ri { color: #47506A; } body.s-read .rail .ri.on { color: var(
 .ttile .tslot { height: 58px; display: flex; align-items: center; color: var(--mt); }
 .ttile .tslot .ic { width: 58px; height: 58px; stroke-width: 1.7; }
 .ttile .tslot .tnum { font-family: var(--display); font-weight: 800; font-size: 48px; line-height: 1; }
-.ttile .tn { flex: 1; font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1.15; hyphens: auto; }
+.ttile .tn { flex: 1; align-self: stretch; min-width: 0; font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1.15; hyphens: manual; }
 .ttile .tno { font-size: 14px; font-weight: 700; color: var(--muted2); }
 .ttile.off { background: rgba(255,255,255,.1); justify-content: flex-end; }
 .ttile.off .tno { color: rgba(255,255,255,.6); }
@@ -1800,11 +1800,21 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
   // Temas not active yet: a translucent tile with «Tema N» only, not tappable.
   // 16 Nov 2026: each Tema tile shows the student's points in that Tema, small, in a corner (none at 0)
   const tpts = (mid, tid) => { const n = puntosDe(mid, tid); return n ? `<span class="tpts">${esc(t('textos.puntosTotales', { n }))}</span>` : ''; };
+  // 13 Dec 2026: Tema names are never hyphenated; a word goes whole to the next line. A single word wider than its tile
+  // (for example «Proporcionalidad» on a 360 px phone) makes that name's type smaller, 1 px at a time, down to 13 px.
+  function fitTemaNames() {
+    document.querySelectorAll('.ttile .tn').forEach(e => {
+      e.style.fontSize = '';
+      let px = parseFloat(getComputedStyle(e).fontSize);
+      while (e.scrollWidth > e.clientWidth + 1 && px > 13) { px -= 1; e.style.fontSize = px + 'px'; }
+    });
+  }
+  addEventListener('resize', () => { if (document.querySelector('.ttile .tn')) fitTemaNames(); });
   function viewMateria() {
     const m = materia(state.materia);
     head({ back: ['back', 'textos.volver', () => go('home')], icon: `<span class="tic2">${micon(m.id)}</span>`, title: m.name, pill: true });
     const tiles = temaSlots(m).map(({ n, tema: x }) => x
-      ? `<button class="ttile" data-t="${x.id}">${tpts(m.id, x.id)}<span class="tslot">${temaIcon(m.id, x.id) || `<span class="tnum" aria-hidden="true">${n}</span>`}</span><b class="tn">${esc(x.name)}</b><span class="tno">${esc(t('textos.temaN', { n }))}</span></button>`
+      ? `<button class="ttile" data-t="${x.id}">${tpts(m.id, x.id)}<span class="tslot">${temaIcon(m.id, x.id) || `<span class="tnum" aria-hidden="true">${n}</span>`}</span><b class="tn">${esc(x.name).replace(/–/g, '\u2060–\u2060')}</b><span class="tno">${esc(t('textos.temaN', { n }))}</span></button>`
       : `<div class="ttile off" aria-disabled="true"><span class="tno">${esc(t('textos.temaN', { n }))}</span></div>`).join('');
     app.innerHTML = `
       <section class="page mpage" style="--mt:var(--${m.id.toLowerCase()}-t);--mt-s:var(--${m.id.toLowerCase()}-s)">
@@ -1813,6 +1823,7 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
         <div class="ttiles">${tiles}</div>
       </section>`;
     document.getElementById('all').onclick = () => go('intro', { pick: { tipo: 'materia', mid: m.id } });
+    fitTemaNames(); if (document.fonts) document.fonts.ready.then(fitTemaNames);   // again once the display font is in
     app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => go('intro', { pick: { tipo: 'tema', mid: m.id, tid: b.dataset.t } }));
   }
 
