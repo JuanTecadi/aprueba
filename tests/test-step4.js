@@ -145,8 +145,7 @@ const contrast = (p, sel) => p.locator(sel).first().evaluate(e => {
     // choose period and Materia: the left column on a tablet in landscape, the filter panel elsewhere
     const pick = async (per, mat) => {
       if (!narrow) { await p.click(`[data-per="${per}"]`); await p.waitForTimeout(100); await p.click(`[data-tm="${mat}"]`); await p.waitForTimeout(120); return; }
-      await p.click('#tfbtn'); await p.waitForTimeout(60); await p.click(`[data-dper="${per}"]`); await p.waitForTimeout(100);
-      await p.click('#tfbtn'); await p.waitForTimeout(60); await p.click(`[data-dmat="${mat}"]`); await p.waitForTimeout(150);
+      await p.click('#tfbtn'); await p.waitForTimeout(60); await p.click(`[data-dper="${per}"]`); await p.waitForTimeout(100); await p.click(`[data-dmat="${mat}"]`); await p.waitForTimeout(150);
     };
     await p.click('[data-rail="tabla"]'); await p.waitForTimeout(150);
     ok(`${tag} Tabla: «Posiciones | Mi práctica» in the information area, «Posiciones» pressed`, (await p.locator('#top [data-tv]').count()) === 2 && (await p.getAttribute('#top [data-tv="pos"]', 'aria-pressed')) === 'true');
@@ -197,10 +196,15 @@ const contrast = (p, sel) => p.locator(sel).first().evaluate(e => {
       ok(`${tag} Tabla panel: one tap on a Materia applies it at once and closes the panel`, (await p.locator('.tsheet5').count()) === 0
         && (await p.locator('#tfbtn').innerText()).trim() === filtro(TX.tablaSemana, 'Matemáticas'));
       await p.click('#tfbtn'); await p.waitForTimeout(60); await p.click('[data-dper="siempre"]'); await p.waitForTimeout(150);
-      ok(`${tag} Tabla panel: one tap on a period applies it at once, the Materia kept`, (await p.locator('.tsheet5').count()) === 0
+      ok(`${tag} Tabla panel: a tap on a period applies it at once (the filter button shows it), the panel stays open, the Materia kept`, (await p.locator('.tsheet5').count()) === 1
+        && (await p.getAttribute('[data-dper="siempre"]', 'aria-pressed')) === 'true'
         && (await p.locator('#tfbtn').innerText()).trim() === filtro(TX.tablaSiempre, 'Matemáticas'));
-      await p.click('#tfbtn'); await p.waitForTimeout(60); await p.click('[data-dper="semana"]'); await p.waitForTimeout(100);
-      await p.click('#tfbtn'); await p.waitForTimeout(60); await p.click('[data-dmat="ALL"]'); await p.waitForTimeout(150);
+      await p.locator('#tback').click({ position: { x: 10, y: 10 } }); await p.waitForTimeout(80);
+      ok(`${tag} Tabla panel: tapping outside closes it and keeps the period`, (await p.locator('.tsheet5').count()) === 0
+        && (await p.locator('#tfbtn').innerText()).trim() === filtro(TX.tablaSiempre, 'Matemáticas'));
+      await p.click('#tfbtn'); await p.waitForTimeout(60); await p.click('[data-dper="semana"]'); await p.waitForTimeout(100); await p.click('[data-dmat="ALL"]'); await p.waitForTimeout(150);
+      ok(`${tag} Tabla panel: period then Materia in one opening, closed after the Materia`, (await p.locator('.tsheet5').count()) === 0
+        && (await p.locator('#tfbtn').innerText()).trim() === filtro(TX.tablaSemana, TX.tipoGrado.replace('{grado}', '5to')));
     }
     await pick('mes', 'ALL');
     ok(`${tag} Tabla: «Este mes» hides the Monday line`, !(await p.locator('#app').innerText()).includes(TX.tablaReinicio)

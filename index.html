@@ -2283,12 +2283,12 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
       </section>`;
     app.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { state.tPer = b.dataset.per; retryFailed(); render(); });
     app.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { state.tMat = b.dataset.tm === 'ALL' ? null : b.dataset.tm; retryFailed(); render(); });
-    // The filter panel (tablet in portrait and phones): a choice applies at once and closes the panel, as in the left column (15 Dec 2026)
+    // The filter panel (tablet in portrait and phones), 15 Dec 2026: a period applies at once and the panel stays open; a Materia applies and closes it
     const $ = id => document.getElementById(id);
     const close = () => { state.tPanel = false; render(); const f = $('tfbtn'); if (f) f.focus(); };
     if ($('tfbtn')) $('tfbtn').onclick = () => { state.tPanel = true; render(); const f = document.querySelector('.tsheet5 [aria-pressed="true"]'); if (f) f.focus(); };
     if (state.tPanel) {
-      app.querySelectorAll('[data-dper]').forEach(b => b.onclick = () => { state.tPer = b.dataset.dper; retryFailed(); close(); });
+      app.querySelectorAll('[data-dper]').forEach(b => b.onclick = () => { state.tPer = b.dataset.dper; retryFailed(); render(); const f = document.querySelector(`[data-dper="${b.dataset.dper}"]`); if (f) f.focus(); });
       app.querySelectorAll('[data-dmat]').forEach(b => b.onclick = () => { state.tMat = b.dataset.dmat === 'ALL' ? null : b.dataset.dmat; retryFailed(); close(); });
       $('tback').onclick = close;
       document.querySelector('.tsheet5').onkeydown = e => { if (e.key === 'Escape') close(); };
