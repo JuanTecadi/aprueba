@@ -105,6 +105,8 @@ create table if not exists public.ratings (
 -- The app gives each Prueba its id, so a retry after a dropped connection is ignored (no duplicates).
 -- grados_4to_6to (18 Nov 2026): the Prueba's grade is saved; answers of another grade are refused; the racha counts
 -- Pruebas of every grade, and a racha bonus belongs to the grade of the Prueba that earned it.
+-- fix_bono_racha (14 Dec 2026): the racha bonus is worked out before the insert and saved in it. Before, a second step
+-- (update) wrote it, which students may not do, so every Prueba that earned the bonus failed and was not saved.
 create or replace function public.save_prueba(p jsonb)
 returns uuid
 language plpgsql security invoker set search_path = '' as $$
@@ -117,6 +119,7 @@ declare
   desde int := least(greatest(coalesce((aj ->> 'aciertosSeguidosDesde')::int, 7), 2), 30);
   b_acierto int := least(greatest(coalesce((aj ->> 'bonoAciertoSeguido')::int, 0), 0), 100);
   zona text := coalesce(aj ->> 'zonaHoraria', 'America/Caracas');
+  bono int := 0;
   dia date;
   d date;
   dias date[];
@@ -130,17 +133,43 @@ begin
              where substr(a ->> 'question_id', 4, 1) <> left(g, 1)) then
     raise exception 'answers of another grade';
   end if;
+  if exists (select 1 from public.pruebas q where q.id = wanted) then
+    return wanted;   -- already saved: nothing changes
+  end if;
+
+  -- Racha bonus: first Prueba of the day, and the racha (weekends do not break it) is a multiple of 5.
+  if b_racha > 0 then
+    dia := ((p ->> 'finished_at')::timestamptz at time zone zona)::date;
+    if not exists (select 1 from public.pruebas q
+                   where q.student_id = auth.uid()
+                     and (q.finished_at at time zone zona)::date = dia) then
+      select array_agg(distinct (q.finished_at at time zone zona)::date) into dias
+      from public.pruebas q
+      where q.student_id = auth.uid() and (q.finished_at at time zone zona)::date < dia;
+      dias := coalesce(dias, '{}'::date[]) || dia;
+      d := dia;
+      loop
+        if d = any(dias) then n := n + 1;
+        elsif extract(isodow from d) in (6, 7) then null;
+        else exit;
+        end if;
+        d := d - 1;
+        exit when d < dia - 3660;
+      end loop;
+      if n > 0 and n % 5 = 0 then bono := b_racha; end if;
+    end if;
+  end if;
+
   insert into public.pruebas (id, student_id, grado, tipo, materia, tema, started_at, finished_at,
-                              duracion_seg, n_preguntas, n_correctas, puntos)
+                              duracion_seg, n_preguntas, n_correctas, puntos, bono_racha)
   values (wanted, auth.uid(), g, p ->> 'tipo', p ->> 'materia', p ->> 'tema',
           (p ->> 'started_at')::timestamptz, (p ->> 'finished_at')::timestamptz,
           (p ->> 'duracion_seg')::int, (p ->> 'n_preguntas')::int,
-          (p ->> 'n_correctas')::int, (p ->> 'puntos')::int)
+          (p ->> 'n_correctas')::int, (p ->> 'puntos')::int, bono)
   on conflict (id) do nothing
   returning id into pid;
-  if pid is null then return wanted; end if;   -- already saved: nothing changes
+  if pid is null then return wanted; end if;   -- saved meanwhile: nothing changes
 
-  -- Aciertos seguidos: from the desde-th correct answer in a row, each correct answer earns b_acierto.
   insert into public.answers (prueba_id, student_id, question_id, posicion, opcion, correcta,
                               tiempo_ms, answered_at, bono)
   select pid, auth.uid(), x.qid, x.pos, x.opc, x.cor, x.t, x.at,
@@ -154,29 +183,6 @@ begin
     from jsonb_array_elements(p -> 'answers') a
   ) x;
 
-  -- Racha (Pruebas of every grade): only the first Prueba of a day (Venezuela time) can earn it.
-  if b_racha > 0 then
-    dia := ((p ->> 'finished_at')::timestamptz at time zone zona)::date;
-    if not exists (select 1 from public.pruebas q
-                   where q.student_id = auth.uid() and q.id <> pid
-                     and (q.finished_at at time zone zona)::date = dia) then
-      select array_agg(distinct (q.finished_at at time zone zona)::date) into dias
-      from public.pruebas q
-      where q.student_id = auth.uid() and (q.finished_at at time zone zona)::date <= dia;
-      d := dia;
-      loop   -- a day with a Prueba counts; a Saturday or Sunday without one is skipped; a weekday without one stops
-        if d = any(dias) then n := n + 1;
-        elsif extract(isodow from d) in (6, 7) then null;
-        else exit;
-        end if;
-        d := d - 1;
-        exit when d < dia - 3660;
-      end loop;
-      if n > 0 and n % 5 = 0 then
-        update public.pruebas set bono_racha = b_racha where id = pid;
-      end if;
-    end if;
-  end if;
   return pid;
 end $$;
 revoke all on function public.save_prueba(jsonb) from public, anon;

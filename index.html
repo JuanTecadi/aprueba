@@ -2175,6 +2175,9 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
     } catch (e) { tablaCache[key] = { error: true }; }
     if (state.view === 'tabla') render();
   }
+  /* A board that failed to load is not kept: choosing a filter again asks the server again (14 Dec 2026; a short
+     network drop on a phone had left one Materia showing the connection error until the student left the Tabla). */
+  function retryFailed() { for (const k in tablaCache) if (tablaCache[k].error) delete tablaCache[k]; }
   // Weeks in the settings' time zone: the date (YYYY-MM-DD) of the first day of the week a moment falls in
   const weekKey = d => {
     const [y, m, dd] = new Intl.DateTimeFormat('en-CA', { timeZone: CFG.zonaHoraria, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d).split('-').map(Number);
@@ -2274,13 +2277,13 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
     const vw = state.tView || 'pos';
     const tv = `<div class="seg tvseg" role="group" aria-label="${esc(t('textos.tablaTitulo'))}">${segBtn('tv', 'pos', vw === 'pos', t('textos.tablaPosiciones'))}${segBtn('tv', 'prac', vw === 'prac', t('textos.tablaPractica'))}</div>`;
     head({ title: t('textos.tablaTitulo'), pill: true, extra: tv,
-      bind: el => el.querySelectorAll('[data-tv]').forEach(b => b.onclick = () => { state.tView = b.dataset.tv; state.tPanel = false; render(); }) });
+      bind: el => el.querySelectorAll('[data-tv]').forEach(b => b.onclick = () => { state.tView = b.dataset.tv; state.tPanel = false; retryFailed(); render(); }) });
     app.innerHTML = `
       <section class="page tpage${vw === 'pos' ? ' tpos5' : ''}">
         ${vw === 'pos' ? tablaPos() : tablaPractica()}
       </section>`;
-    app.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { state.tPer = b.dataset.per; render(); });
-    app.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { state.tMat = b.dataset.tm === 'ALL' ? null : b.dataset.tm; render(); });
+    app.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { state.tPer = b.dataset.per; retryFailed(); render(); });
+    app.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { state.tMat = b.dataset.tm === 'ALL' ? null : b.dataset.tm; retryFailed(); render(); });
     // The filter panel (tablet in portrait and phones): choices are drafted, «Ver tabla» applies them
     const $ = id => document.getElementById(id);
     const close = () => { state.tPanel = false; state.tDraft = null; render(); const f = $('tfbtn'); if (f) f.focus(); };
@@ -2288,7 +2291,7 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
     if (state.tPanel) {
       app.querySelectorAll('[data-dper]').forEach(b => b.onclick = () => { state.tDraft.per = b.dataset.dper; render(); const f = document.querySelector(`[data-dper="${b.dataset.dper}"]`); if (f) f.focus(); });
       app.querySelectorAll('[data-dmat]').forEach(b => b.onclick = () => { state.tDraft.mat = b.dataset.dmat === 'ALL' ? null : b.dataset.dmat; render(); const f = document.querySelector(`[data-dmat="${b.dataset.dmat}"]`); if (f) f.focus(); });
-      $('tver').onclick = () => { state.tPer = state.tDraft.per; state.tMat = state.tDraft.mat; close(); };
+      $('tver').onclick = () => { state.tPer = state.tDraft.per; state.tMat = state.tDraft.mat; retryFailed(); close(); };
       $('tback').onclick = close;
       document.querySelector('.tsheet5').onkeydown = e => { if (e.key === 'Escape') close(); };
     }

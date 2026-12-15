@@ -123,6 +123,15 @@ async function playAll(p, pattern) {   // pattern(i) = answer correctly?
   await po.evaluate(() => localStorage.setItem('mock.offline', 'true'));
   await rail(po, 'tabla'); await po.waitForTimeout(150);
   ok('no connection: the board shows «No hay conexión…»', (await po.locator('.tlist5').innerText()).includes(TX.errorConexion));
+  // 14 Dec 2026: a board that failed is not kept; choosing a filter again asks again once the connection is back
+  await po.click('[data-tm="CIE"]'); await po.waitForTimeout(150);
+  await po.evaluate(() => localStorage.setItem('mock.offline', 'false'));
+  await po.click('[data-tm="ALL"]'); await po.waitForTimeout(150);
+  ok('connection back: choosing the failed filter again loads the board', !(await po.locator('.tlist5').innerText()).includes(TX.errorConexion));
+  await po.click('[data-tm="CIE"]'); await po.waitForTimeout(150);
+  ok('connection back: the Materia that failed loads too', !(await po.locator('.tlist5').innerText()).includes(TX.errorConexion));
+  await po.evaluate(() => localStorage.setItem('mock.offline', 'true'));
+  await po.click('[data-tm="ALL"]'); await po.waitForTimeout(150);   // board already loaded: still shown offline
   await po.click('#swt4'); await po.waitForTimeout(150);
   ok('no connection: the board switch stays on, with the message', (await po.getAttribute('#swt4', 'aria-checked')) === 'true' && (await po.locator('#swerr').innerText()) === TX.errorConexion);
   await rail(po, 'config'); await po.click('#swtab'); await po.waitForTimeout(150);
