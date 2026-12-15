@@ -2225,7 +2225,7 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
             <p>${esc(t(on ? 'textos.tablaDentroNota' : 'textos.tablaFueraNota'))}</p>
             <p class="error" id="swerr" role="alert"></p>
           </div>`;
-    const d = state.tDraft || { per, mat };
+    const d = { per, mat };
     return `
         <div class="tlay5">
           <aside class="tside5">
@@ -2250,7 +2250,6 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
             <div class="seg lt5" role="group" aria-labelledby="tp-per">${TPER.map(([k, l]) => segBtn('dper', k, k === d.per, t(l))).join('')}</div>
             <p class="tptl5" id="tp-mat">${esc(t('textos.tablaMateria'))}</p>
             <div class="tmgrid5" role="group" aria-labelledby="tp-mat">${[['ALL', t('textos.tipoGrado')]].concat(BANK.materias.map(x => [x.id, x.name])).map(([k, l]) => `<button data-dmat="${k}" aria-pressed="${(k === 'ALL' ? !d.mat : d.mat === k)}"${k === 'ALL' ? ' class="all"' : ''}>${k === 'ALL' ? '' : `<i class="mdot" style="background:var(--${k.toLowerCase()})" aria-hidden="true"></i>`}${esc(l)}</button>`).join('')}</div>
-            <button class="b b-pri wide" id="tver">${esc(t('textos.tablaVerTabla'))}</button>
           </div></div>` : ''}`;
   }
 
@@ -2284,14 +2283,13 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
       </section>`;
     app.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { state.tPer = b.dataset.per; retryFailed(); render(); });
     app.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { state.tMat = b.dataset.tm === 'ALL' ? null : b.dataset.tm; retryFailed(); render(); });
-    // The filter panel (tablet in portrait and phones): choices are drafted, «Ver tabla» applies them
+    // The filter panel (tablet in portrait and phones): a choice applies at once and closes the panel, as in the left column (15 Dec 2026)
     const $ = id => document.getElementById(id);
-    const close = () => { state.tPanel = false; state.tDraft = null; render(); const f = $('tfbtn'); if (f) f.focus(); };
-    if ($('tfbtn')) $('tfbtn').onclick = () => { state.tPanel = true; state.tDraft = { per: state.tPer || 'semana', mat: state.tMat || null }; render(); const f = document.querySelector('.tsheet5 [aria-pressed="true"]'); if (f) f.focus(); };
+    const close = () => { state.tPanel = false; render(); const f = $('tfbtn'); if (f) f.focus(); };
+    if ($('tfbtn')) $('tfbtn').onclick = () => { state.tPanel = true; render(); const f = document.querySelector('.tsheet5 [aria-pressed="true"]'); if (f) f.focus(); };
     if (state.tPanel) {
-      app.querySelectorAll('[data-dper]').forEach(b => b.onclick = () => { state.tDraft.per = b.dataset.dper; render(); const f = document.querySelector(`[data-dper="${b.dataset.dper}"]`); if (f) f.focus(); });
-      app.querySelectorAll('[data-dmat]').forEach(b => b.onclick = () => { state.tDraft.mat = b.dataset.dmat === 'ALL' ? null : b.dataset.dmat; render(); const f = document.querySelector(`[data-dmat="${b.dataset.dmat}"]`); if (f) f.focus(); });
-      $('tver').onclick = () => { state.tPer = state.tDraft.per; state.tMat = state.tDraft.mat; retryFailed(); close(); };
+      app.querySelectorAll('[data-dper]').forEach(b => b.onclick = () => { state.tPer = b.dataset.dper; retryFailed(); close(); });
+      app.querySelectorAll('[data-dmat]').forEach(b => b.onclick = () => { state.tMat = b.dataset.dmat === 'ALL' ? null : b.dataset.dmat; retryFailed(); close(); });
       $('tback').onclick = close;
       document.querySelector('.tsheet5').onkeydown = e => { if (e.key === 'Escape') close(); };
     }

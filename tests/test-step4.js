@@ -145,7 +145,8 @@ const contrast = (p, sel) => p.locator(sel).first().evaluate(e => {
     // choose period and Materia: the left column on a tablet in landscape, the filter panel elsewhere
     const pick = async (per, mat) => {
       if (!narrow) { await p.click(`[data-per="${per}"]`); await p.waitForTimeout(100); await p.click(`[data-tm="${mat}"]`); await p.waitForTimeout(120); return; }
-      await p.click('#tfbtn'); await p.waitForTimeout(60); await p.click(`[data-dper="${per}"]`); await p.click(`[data-dmat="${mat}"]`); await p.click('#tver'); await p.waitForTimeout(150);
+      await p.click('#tfbtn'); await p.waitForTimeout(60); await p.click(`[data-dper="${per}"]`); await p.waitForTimeout(100);
+      await p.click('#tfbtn'); await p.waitForTimeout(60); await p.click(`[data-dmat="${mat}"]`); await p.waitForTimeout(150);
     };
     await p.click('[data-rail="tabla"]'); await p.waitForTimeout(150);
     ok(`${tag} Tabla: «Posiciones | Mi práctica» in the information area, «Posiciones» pressed`, (await p.locator('#top [data-tv]').count()) === 2 && (await p.getAttribute('#top [data-tv="pos"]', 'aria-pressed')) === 'true');
@@ -183,14 +184,23 @@ const contrast = (p, sel) => p.locator(sel).first().evaluate(e => {
     await shot('4-tabla-posiciones');
     if (narrow) {
       await p.click('#tfbtn'); await p.waitForTimeout(350);   // the panel slides in (0.22 s)
-      ok(`${tag} Tabla panel: opens from the bottom with «Período», «Materia» (Todo 5to across) and «Ver tabla»`, (await p.locator('.tsheet5[role="dialog"]').count()) === 1
-        && (await p.locator('[data-dper]').count()) === 3 && (await p.locator('[data-dmat]').count()) === 5 && (await p.locator('#tver').innerText()) === TX.tablaVerTabla
+      ok(`${tag} Tabla panel: opens from the bottom with «Período», «Materia» (Todo 5to across) and no «Ver tabla» button`, (await p.locator('.tsheet5[role="dialog"]').count()) === 1
+        && (await p.locator('[data-dper]').count()) === 3 && (await p.locator('[data-dmat]').count()) === 5 && (await p.locator('#tver').count()) === 0
+        && (await p.locator('.tsheet5 .b-pri').count()) === 0
         && await p.evaluate(() => { const a = document.querySelector('[data-dmat="ALL"]').getBoundingClientRect(), b = document.querySelector('[data-dmat="CIE"]').getBoundingClientRect(); return a.width > b.width * 1.8; })
         && await p.evaluate(() => Math.abs(document.querySelector('.tsheet5').getBoundingClientRect().bottom - innerHeight) < 2)
         && (await p.getAttribute('#tfbtn', 'aria-expanded')) === 'true');
       if (OUT) await p.screenshot({ path: `${OUT}/4b-tabla-panel-${w}.png` });
-      await p.click('[data-dper="mes"]'); await p.keyboard.press('Escape'); await p.waitForTimeout(80);
-      ok(`${tag} Tabla panel: Escape closes it without applying`, (await p.locator('.tsheet5').count()) === 0 && (await p.locator('#tfbtn').innerText()).includes(TX.tablaSemana));
+      await p.keyboard.press('Escape'); await p.waitForTimeout(80);
+      ok(`${tag} Tabla panel: Escape closes it without changing the filter`, (await p.locator('.tsheet5').count()) === 0 && (await p.locator('#tfbtn').innerText()).includes(TX.tablaSemana));
+      await p.click('#tfbtn'); await p.waitForTimeout(60); await p.click('[data-dmat="MAT"]'); await p.waitForTimeout(150);
+      ok(`${tag} Tabla panel: one tap on a Materia applies it at once and closes the panel`, (await p.locator('.tsheet5').count()) === 0
+        && (await p.locator('#tfbtn').innerText()).trim() === filtro(TX.tablaSemana, 'Matemáticas'));
+      await p.click('#tfbtn'); await p.waitForTimeout(60); await p.click('[data-dper="siempre"]'); await p.waitForTimeout(150);
+      ok(`${tag} Tabla panel: one tap on a period applies it at once, the Materia kept`, (await p.locator('.tsheet5').count()) === 0
+        && (await p.locator('#tfbtn').innerText()).trim() === filtro(TX.tablaSiempre, 'Matemáticas'));
+      await p.click('#tfbtn'); await p.waitForTimeout(60); await p.click('[data-dper="semana"]'); await p.waitForTimeout(100);
+      await p.click('#tfbtn'); await p.waitForTimeout(60); await p.click('[data-dmat="ALL"]'); await p.waitForTimeout(150);
     }
     await pick('mes', 'ALL');
     ok(`${tag} Tabla: «Este mes» hides the Monday line`, !(await p.locator('#app').innerText()).includes(TX.tablaReinicio)

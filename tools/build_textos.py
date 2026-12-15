@@ -65,7 +65,7 @@ FIXED = {
     "chipTema": ["p"], "chipMateria": ["p", "materia"], "verTablaMateria": ["p", "materia"],
     "mapaDe": ["materia"],
     # Tabla redesign (decided 12 November 2026)
-    "tablaPeriodo": [], "tablaMateria": [], "tablaFiltro": ["periodo", "materia"], "tablaVerTabla": [],
+    "tablaPeriodo": [], "tablaMateria": [], "tablaFiltro": ["periodo", "materia"],
     # Ayuda with videos and the help video on the login (decided 23 November 2026)
     "loginVideo": [], "ayudaVideos": [], "videoVer": ["titulo"], "videoOtros": [], "videoDatos": ["duracion", "mb"],
     "videoCerrar": [], "videoError": [], "videoAyudaTitulo": [], "videoAyudaTexto": [],
