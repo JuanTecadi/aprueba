@@ -437,6 +437,9 @@ create table if not exists backstage.cuentas_excluidas (
 alter table backstage.cuentas_excluidas enable row level security;
 revoke all on backstage.cuentas_excluidas from public, anon, authenticated;
 
+-- resumen_semanal_escalera (17 December 2026; task 6): totals row 6, all accounts with the protection ladder's
+-- thresholds; section «5 Revisar», accounts with 5 or more perfect Pruebas under 60 seconds in the week, or any
+-- Prueba saved without points (sin_puntos). The author judges each case.
 create or replace function backstage.resumen_semanal(
   p_fecha date default null,               -- any day of the week wanted; empty = last full week
   p_inicio_semana text default 'lunes',    -- Ajustes: inicioSemana
@@ -478,7 +481,10 @@ begin
       (select count(*) from public.students s where s.created_at >= desde_ant and s.created_at < desde
          and s.id not in (select student_id from excl))::int
     union all select 5, 'Pruebas de cuentas excluidas (no incluidas arriba)',
-      (select count(*) from todas t where t.student_id in (select student_id from excl))::int, null),
+      (select count(*) from todas t where t.student_id in (select student_id from excl))::int, null
+    union all select 6, 'Cuentas en total (escalera: preparar nivel 1 a las 75, nivel 1 a las 100, nivel 2 a las 150 o con 30 nuevas en una semana)',
+      (select count(*) from public.students s where s.created_at < hasta and s.id not in (select student_id from excl))::int,
+      (select count(*) from public.students s where s.created_at < desde and s.id not in (select student_id from excl))::int),
   nuevos as (
     select s.grado, s.nickname, u.email::text as email, (s.created_at at time zone p_zona)::date as alta
     from public.students s left join auth.users u on u.id = s.id
@@ -518,7 +524,17 @@ begin
     select '4 Top puntos', t.grado, t.r, s.nickname, u.email::text, null, t.n, null, t.total, s.leaderboard, null, null, null,
            t.r, t.grado || lower(coalesce(s.nickname, u.email, ''))
     from top_s t join public.students s on s.id = t.student_id left join auth.users u on u.id = s.id
-    where t.r <= 10)
+    where t.r <= 10
+    union all
+    select '5 Revisar', r.grado, null, s.nickname, u.email::text, null, r.perfectas, r.sin_pts, null, s.leaderboard,
+           'Perfectas en menos de 60 s: ' || r.perfectas || ' · sin puntos: ' || r.sin_pts, null, null,
+           0, lower(coalesce(s.nickname, u.email, ''))
+    from (select x.student_id, max(x.grado) as grado,
+                 count(*) filter (where x.n_correctas = x.n_preguntas and x.duracion_seg < 60)::int as perfectas,
+                 count(*) filter (where x.sin_puntos)::int as sin_pts
+          from sem x group by x.student_id) r
+    join public.students s on s.id = r.student_id left join auth.users u on u.id = s.id
+    where r.perfectas >= 5 or r.sin_pts > 0)
   select f.c1, f.c2, f.c3, f.c4, f.c5, f.c6, f.c7, f.c8, f.c9, f.c10, f.c11, f.c12, f.c13
   from filas f
   order by f.c1, case when f.c1 = '4 Top puntos' then f.c2 end, f.k1, f.k2;
