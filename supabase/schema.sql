@@ -62,6 +62,7 @@ create table if not exists public.pruebas (
   puntos        integer not null check (puntos >= 0),                  -- as awarded at the time (correct answers × points)
   bono_racha    integer not null default 0 check (bono_racha >= 0),    -- racha bonus earned by this Prueba (bonos_racha_aciertos, 17 Nov 2026)
   grado         text not null default '5to' check (grado in ('4to', '5to', '6to')),   -- grade of the Prueba (grados_4to_6to, 18 Nov 2026)
+  sin_puntos    boolean not null default false,  -- saved without points or bonuses: implausible (puntos_en_base, 17 Dec 2026)
   created_at    timestamptz not null default now()
 );
 create index if not exists pruebas_student on public.pruebas (student_id, grado, finished_at);
@@ -107,10 +108,19 @@ create table if not exists public.ratings (
 -- Pruebas of every grade, and a racha bonus belongs to the grade of the Prueba that earned it.
 -- fix_bono_racha (14 Dec 2026): the racha bonus is worked out before the insert and saved in it. Before, a second step
 -- (update) wrote it, which students may not do, so every Prueba that earned the bonus failed and was not saved.
+-- puntos_en_base (17 Dec 2026): save_prueba is the only way to write a Prueba (security definer; students have no
+-- insert right on pruebas or answers). The database counts the correct answers and works out the points
+-- (ajustes.puntosPorCorrecta, puntosPorIncorrecta; the page's n_correctas and puntos are ignored). A Prueba under 2 s a
+-- question, or the 21st or later within one hour, is saved with sin_puntos = true: no points, no bonuses. A finished_at
+-- more than 10 minutes ahead is set to now() + 10 minutes.
 create or replace function public.save_prueba(p jsonb)
 returns uuid
-language plpgsql security invoker set search_path = '' as $$
+language plpgsql
+security definer
+set search_path = ''
+as $function$
 declare
+  me uuid := auth.uid();
   pid uuid;
   wanted uuid := coalesce((p ->> 'id')::uuid, gen_random_uuid());
   g text := coalesce(p ->> 'grado', '5to');
@@ -118,15 +128,27 @@ declare
   b_racha int := least(greatest(coalesce((aj ->> 'bonoRacha')::int, 0), 0), 500);
   desde int := least(greatest(coalesce((aj ->> 'aciertosSeguidosDesde')::int, 7), 2), 30);
   b_acierto int := least(greatest(coalesce((aj ->> 'bonoAciertoSeguido')::int, 0), 0), 100);
+  ppc int := least(greatest(coalesce((aj ->> 'puntosPorCorrecta')::int, 10), 0), 50);
+  ppi int := least(greatest(coalesce((aj ->> 'puntosPorIncorrecta')::int, 0), 0), 50);
   zona text := coalesce(aj ->> 'zonaHoraria', 'America/Caracas');
+  nq int := (p ->> 'n_preguntas')::int;
+  nc int;
+  fin timestamptz := least((p ->> 'finished_at')::timestamptz, now() + interval '10 minutes');
+  ini timestamptz;
+  dur int := greatest(coalesce((p ->> 'duracion_seg')::int, 0), 0);
+  sin boolean := false;
+  pts int;
   bono int := 0;
   dia date;
   d date;
   dias date[];
   n int := 0;
 begin
-  if auth.uid() is null then raise exception 'not signed in'; end if;
-  if jsonb_array_length(p -> 'answers') <> (p ->> 'n_preguntas')::int then
+  if me is null then raise exception 'not signed in'; end if;
+  if g not in ('4to', '5to', '6to') then raise exception 'unknown grado'; end if;
+  if nq is null or nq < 1 or nq > 50 then raise exception 'bad n_preguntas'; end if;
+  if fin is null then raise exception 'finished_at missing'; end if;
+  if jsonb_array_length(p -> 'answers') <> nq then
     raise exception 'answers do not match n_preguntas';
   end if;
   if exists (select 1 from jsonb_array_elements(p -> 'answers') a
@@ -137,15 +159,27 @@ begin
     return wanted;   -- already saved: nothing changes
   end if;
 
+  ini := least(coalesce((p ->> 'started_at')::timestamptz, fin), fin);
+  select count(*) filter (where (a ->> 'correcta')::boolean) into nc
+  from jsonb_array_elements(p -> 'answers') a;
+
+  -- Implausible: too fast to read, or too many in one hour. Saved, but no points and no bonuses.
+  if dur < 2 * nq then sin := true; end if;
+  if (select count(*) from public.pruebas q
+      where q.student_id = me and q.finished_at > fin - interval '1 hour' and q.finished_at <= fin) >= 20 then
+    sin := true;
+  end if;
+  pts := case when sin then 0 else nc * ppc + (nq - nc) * ppi end;
+
   -- Racha bonus: first Prueba of the day, and the racha (weekends do not break it) is a multiple of 5.
-  if b_racha > 0 then
-    dia := ((p ->> 'finished_at')::timestamptz at time zone zona)::date;
+  if b_racha > 0 and not sin then
+    dia := (fin at time zone zona)::date;
     if not exists (select 1 from public.pruebas q
-                   where q.student_id = auth.uid()
+                   where q.student_id = me
                      and (q.finished_at at time zone zona)::date = dia) then
       select array_agg(distinct (q.finished_at at time zone zona)::date) into dias
       from public.pruebas q
-      where q.student_id = auth.uid() and (q.finished_at at time zone zona)::date < dia;
+      where q.student_id = me and (q.finished_at at time zone zona)::date < dia;
       dias := coalesce(dias, '{}'::date[]) || dia;
       d := dia;
       loop
@@ -161,30 +195,28 @@ begin
   end if;
 
   insert into public.pruebas (id, student_id, grado, tipo, materia, tema, started_at, finished_at,
-                              duracion_seg, n_preguntas, n_correctas, puntos, bono_racha)
-  values (wanted, auth.uid(), g, p ->> 'tipo', p ->> 'materia', p ->> 'tema',
-          (p ->> 'started_at')::timestamptz, (p ->> 'finished_at')::timestamptz,
-          (p ->> 'duracion_seg')::int, (p ->> 'n_preguntas')::int,
-          (p ->> 'n_correctas')::int, (p ->> 'puntos')::int, bono)
+                              duracion_seg, n_preguntas, n_correctas, puntos, bono_racha, sin_puntos)
+  values (wanted, me, g, p ->> 'tipo', p ->> 'materia', p ->> 'tema', ini, fin,
+          dur, nq, nc, pts, bono, sin)
   on conflict (id) do nothing
   returning id into pid;
   if pid is null then return wanted; end if;   -- saved meanwhile: nothing changes
 
   insert into public.answers (prueba_id, student_id, question_id, posicion, opcion, correcta,
                               tiempo_ms, answered_at, bono)
-  select pid, auth.uid(), x.qid, x.pos, x.opc, x.cor, x.t, x.at,
-         case when x.cor and b_acierto > 0 and x.pos - x.last_wrong >= desde then b_acierto else 0 end
+  select pid, me, x.qid, x.pos, x.opc, x.cor, x.t, x.at,
+         case when not sin and x.cor and b_acierto > 0 and x.pos - x.last_wrong >= desde then b_acierto else 0 end
   from (
     select a ->> 'question_id' as qid, (a ->> 'posicion')::int as pos, a ->> 'opcion' as opc,
-           (a ->> 'correcta')::boolean as cor, (a ->> 'tiempo_ms')::int as t,
+           coalesce((a ->> 'correcta')::boolean, false) as cor, (a ->> 'tiempo_ms')::int as t,
            (a ->> 'answered_at')::timestamptz as at,
-           max(case when (a ->> 'correcta')::boolean then 0 else (a ->> 'posicion')::int end)
+           max(case when coalesce((a ->> 'correcta')::boolean, false) then 0 else (a ->> 'posicion')::int end)
              over (order by (a ->> 'posicion')::int rows unbounded preceding) as last_wrong
     from jsonb_array_elements(p -> 'answers') a
   ) x;
 
   return pid;
-end $$;
+end $function$;
 revoke all on function public.save_prueba(jsonb) from public, anon;
 grant execute on function public.save_prueba(jsonb) to authenticated;
 
@@ -206,14 +238,10 @@ grant update (nickname, leaderboard, grado) on public.students to authenticated;
 drop policy if exists "own pruebas: read" on public.pruebas;
 drop policy if exists "own pruebas: add"  on public.pruebas;
 create policy "own pruebas: read" on public.pruebas for select to authenticated using (student_id = (select auth.uid()));
-create policy "own pruebas: add"  on public.pruebas for insert to authenticated with check (student_id = (select auth.uid()));
 
 drop policy if exists "own answers: read" on public.answers;
 drop policy if exists "own answers: add"  on public.answers;
 create policy "own answers: read" on public.answers for select to authenticated using (student_id = (select auth.uid()));
-create policy "own answers: add"  on public.answers for insert to authenticated
-  with check (student_id = (select auth.uid())
-              and exists (select 1 from public.pruebas p where p.id = prueba_id and p.student_id = (select auth.uid())));
 
 drop policy if exists "own ratings" on public.ratings;
 create policy "own ratings" on public.ratings for all to authenticated
@@ -221,6 +249,8 @@ create policy "own ratings" on public.ratings for all to authenticated
 
 -- Saved Pruebas and answers are a record of what happened: no edits or deletes from the app.
 revoke update, delete on public.pruebas, public.answers from anon, authenticated;
+-- puntos_en_base (17 Dec 2026): no direct inserts either; save_prueba is the only way in.
+revoke insert on public.pruebas, public.answers from anon, authenticated;
 revoke all on public.students, public.pruebas, public.answers, public.ratings from anon;
 
 -- ---------- Backstage views (author only) ----------
@@ -357,7 +387,7 @@ begin
                    from public.answers a
                    join public.pruebas p on p.id = a.prueba_id
                    where a.student_id = s.id and p.grado = p_grado and p.finished_at >= desde
-                     and left(a.question_id, 3) = p_materia) end, 0)::int as total
+                     and not p.sin_puntos and left(a.question_id, 3) = p_materia) end, 0)::int as total
     from public.students s
     where s.leaderboard and s.nickname is not null),
   ranked as (
