@@ -104,10 +104,13 @@ async function visits(p, k) {   // the message on k visits to the main page
   p = await student(b, []);
   ok('message: none with 0 Pruebas (the invitation is enough)', (await msg(p)) === null && (await racha(p)) === null);
   await p.context().close();
-  p = await student(b, [{ fin: at(S1) }]);
+  // The last Prueba is yesterday (calendar day), not S1: on a Monday S1 is Friday, 3 days back, and «Welcome back»
+  // would apply too, so the app could pick either kind (fixed 18 December 2026). Yesterday alone is a racha of 1: no racha line.
+  const ayer = add(today, -1);
+  p = await student(b, [{ fin: at(ayer) }]);
   ok('message: one Prueba → a line of «mensaje.primera»', groupHas('primera', await msg(p)));
   await p.context().close();
-  p = await student(b, [{ fin: at(S4) }, { fin: at(S1) }]);
+  p = await student(b, [{ fin: at(S4) }, { fin: at(ayer) }]);
   let seen = await visits(p, 8);
   ok('message: 2 Pruebas, recent, other weeks → only «mensaje.pruebas» with {n}=2', seen.every(x => groupHas('pruebas', x, { n: 2 })), seen);
   await p.context().close();
