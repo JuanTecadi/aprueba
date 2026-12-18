@@ -68,7 +68,10 @@ const own = async p => { await rail(p, 'tabla'); await p.waitForTimeout(250); co
   ok('4to: the Andes (three layers)', (await p.locator('#land path').count()) === 3);
   await shot(p, 'A2-home-4to');
   await p.click('[data-m="CIE"]'); await p.waitForTimeout(120);
-  ok('4to: Tema tiles show the number (no 4to icons yet) and the 4to names', (await p.locator('.ttile .tnum').count()) === 12 && (await p.locator('.ttile .tn').first().innerText()) === BANKS['4to'].materias[0].temas[0].name);
+  ok('4to: Tema tiles show the 4to Tema icons (18 Dec 2026), no numbers, and the 4to names', (await p.locator('.ttile[data-t] .tslot .ic').count()) === 12 && (await p.locator('.ttile .tnum').count()) === 0
+    && (await p.locator('.ttile[data-t="T01"] .tslot use').getAttribute('href')) === '#i-X-pesa' && (await p.locator('.ttile[data-t="T09"] .tslot use').getAttribute('href')) === '#i-CIE-T09'
+    && (await p.locator('.ttile .tn').first().innerText()) === BANKS['4to'].materias[0].temas[0].name);
+  ok('4to: every Tema icon symbol exists', await p.evaluate(() => [...document.querySelectorAll('.ttile use')].every(u => document.querySelector(u.getAttribute('href')))));
   const ids4 = await playTodo(p);
   ok('4to Prueba: only 4to questions', ids4.every(id => /^[A-Z]{3}4-/.test(id)));
   let db = await mockdb(p);
@@ -79,7 +82,7 @@ const own = async p => { await rail(p, 'tabla'); await p.waitForTimeout(250); co
   await rail(p, 'progreso');
   ok('4to: the summary «Todo 4to»', (await p.locator('.pgr b').innerText()) === 'Todo 4to');
   await p.click('[data-go="CIE"]'); await p.waitForTimeout(80);
-  ok('4to: the Ciencias map shows the Tema numbers (no icons) and the small tile «Todo 4to»', (await p.locator('.tc4 .tch .ic').count()) === 0 && (await p.locator('.pmt.pmg b').innerText()) === 'Todo 4to');
+  ok('4to: the Ciencias map shows the 4to Tema icons and the small tile «Todo 4to»', (await p.locator('.tc4 .tch .ic').count()) === 12 && (await p.locator('.pmt.pmg b').innerText()) === 'Todo 4to');
 
   // Configuración: the grade row, «Cambiar», «‹ Volver» leaves without changing
   await rail(p, 'config');
@@ -105,6 +108,11 @@ const own = async p => { await rail(p, 'tabla'); await p.waitForTimeout(250); co
   ok('6to: «Todo 6to», the 6to chivo, the 6to points (0: the 4to points stay in 4to)', (await p.locator('.gtile').innerText()).includes('Todo 6to') && (await p.getAttribute('.deco', 'src')) === 'img/chivo-6to-saludo.svg' && (await ptsNum(p)) === 0);
   ok('6to: the racha counts the 4to Prueba of today (no «0»: a message or the racha line)', (await p.locator('.hmsg, .hracha').count()) === 1);
   await shot(p, 'A3-home-6to');
+  await p.click('[data-m="SOC"]'); await p.waitForTimeout(120);
+  ok('6to: Sociales Tema tiles show the 6to icons (escudo, Capitolio)', (await p.locator('.ttile[data-t] .tslot .ic').count()) === 12 && (await p.locator('.ttile .tnum').count()) === 0
+    && (await p.locator('.ttile[data-t="T02"] .tslot use').getAttribute('href')) === '#i-X-escudo' && (await p.locator('.ttile[data-t="T06"] .tslot use').getAttribute('href')) === '#i-X-capitolio'
+    && await p.evaluate(() => [...document.querySelectorAll('.ttile use')].every(u => document.querySelector(u.getAttribute('href')))));
+  await rail(p, 'home');
   ok('6to: own row on the 6to board shows «–» (no points in 6to)', (await own(p)) === 0);
   await rail(p, 'progreso');
   ok('6to: the summary shows nothing started (the 4to answers stay in 4to)', (await p.locator('.ppct').allInnerTexts()).every(x => x === '0 %')
