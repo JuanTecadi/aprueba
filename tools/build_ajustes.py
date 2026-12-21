@@ -87,10 +87,8 @@ def timezone(v):
 
 
 def topn(v):
-    """Rows on the board: 3 to 50, or «Todos» = everyone who joined (Tabla redesign, decided 12 November 2026)."""
-    if str(v or '').strip().strip('*').strip().lower() == 'todos':
-        return 'todos'
-    return whole(3, 50)(v)
+    """Rows on the board: 3 to 20 (task 6, 21 December 2026: the database lists at most 20; «Todos» retired)."""
+    return whole(3, 20)(v)
 
 
 GRADES = ('4to', '5to', '6to')   # a logo, a chivo and a question file exist for each
@@ -128,8 +126,7 @@ RULES = {
     'progresoSemanas': whole(2, 26),
     'inicioSemana': weekday,
     'zonaHoraria': timezone,
-    # Leaderboard default for new accounts (8 November 2026, v0.3)
-    'tablaPorDefecto': onoff,
+    # tablaPorDefecto retired 21 December 2026 (task 6): the parent chooses on the sign-up form, unticked by default
     # Racha and bonus points (decided 16 November 2026)
     'bonoRacha': whole(0, 500),
     'aciertosSeguidosDesde': whole(2, 30),

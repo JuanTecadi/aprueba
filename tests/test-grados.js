@@ -29,7 +29,7 @@ const rail = async (p, v) => { await p.click(`[data-rail="${v}"]`); await p.wait
 const bg = p => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
 const shot = async (p, n) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: path.join(OUT, n + '.png') }); } };
 async function signUpTo(p, email, nick) {
-  await p.click('#swap'); await p.fill('#email', email); await p.fill('#pass', 'clave123'); await p.check('#adulto'); await p.click('#go');
+  await p.click('#swap'); await p.fill('#email', email); await p.fill('#pass', 'clave123'); await p.check('#adulto'); await p.check('#ctabla'); await p.click('#go');
   await p.waitForTimeout(150); await p.fill('#nick', nick); await p.click('#go'); await p.waitForTimeout(200);
 }
 async function playTodo(p, right = () => true) {   // a whole-grade Prueba; returns the question ids

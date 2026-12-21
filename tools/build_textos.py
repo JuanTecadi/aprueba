@@ -20,7 +20,7 @@ FIXED = {
     # Login and sign-up (split screen, v0.3)
     "loginLema": [], "loginApoyo": ["n"], "loginTitulo": [], "correo": [], "contrasena": [],
     "entrarBoton": [], "primeraVez": [], "crearBoton": [], "crearTitulo": [], "crearNota": [],
-    "crearAdulto": [], "crearAvisoTabla": [], "entrarDeNuevo": [], "errorDatos": [], "errorExiste": [],
+    "crearAdulto": ["aviso"], "entrarDeNuevo": [], "errorDatos": [], "errorExiste": [],
     "errorContrasenaCorta": ["n"], "errorAdulto": [],
     # Nickname (first login)
     "apodoTitulo": [], "apodoEtiqueta": [], "apodoAyuda": [], "apodoTablaNota": [], "apodoBoton": [],
@@ -73,6 +73,15 @@ FIXED = {
     "videoDocentesTitulo": [], "videoDocentesTexto": [],
     # «Versión piloto» mark (decided 24 November 2026): the sticker on the login card and the watermark
     "pilotoLinea1": [], "pilotoLinea2": [],
+    # Before going public, task 6 (texts approved 17 December 2026, built 21 December 2026): the sign-up tick boxes,
+    # the privacy notice, the login lines, the nickname line, the board lines (top 20), «Desactivar mi cuenta», the copyright line
+    "crearAvisoEnlace": [], "crearTablaTitulo": [], "crearTablaNota": [], "crearTablaCasilla": [],
+    "loginOlvido": [], "errorDemasiados": [], "copyright": [], "apodoPrivacidad": [],
+    "tablaTopLinea": ["n"], "tablaTeFaltan": ["n"],
+    "desactivarCuenta": [], "desactivarPregunta": [], "desactivarSi": [], "desactivarNo": [],
+    "privacidadTitulo": [], "privacidadSub": [],
+    **{f"privacidad{i}{s}": [] for i in range(1, 9) for s in ("Titulo", "")},
+    "privacidadCerrar": [],
 }
 # Rotating groups: allowed moods (None = the app's voice, no mood column), maximum length and
 # the placeholders the lines may use. v0.3: the end-of-Prueba message, up to 120 characters, no data.

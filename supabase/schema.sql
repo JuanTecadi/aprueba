@@ -15,6 +15,7 @@ create table if not exists public.students (
   leaderboard      boolean not null default false,   -- opted in to the leaderboard
   adult_confirmed  boolean not null default false,   -- the adult ticked the box on sign-up
   grado            text not null default '5to' check (grado in ('4to', '5to', '6to')),   -- current grade, the student switches it freely (grados_4to_6to, 18 Nov 2026)
+  activa           boolean not null default true,    -- false after «Desactivar mi cuenta»; signing in again sets it back (tarea6_activa_top20, 21 Dec 2026)
   created_at       timestamptz not null default now()
 );
 create unique index if not exists students_nickname_key on public.students (nickname_key);
@@ -32,11 +33,14 @@ create trigger students_nickname_key before insert or update of nickname on publ
   for each row execute function public.set_nickname_key();
 
 -- A student row is created automatically when an account signs up.
+-- tarea6_activa_top20 (21 Dec 2026): the parent's optional leaderboard tick box comes in the metadata too (missing = false).
 create or replace function public.on_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.students (id, adult_confirmed)
-  values (new.id, coalesce((new.raw_user_meta_data ->> 'adult_confirmed')::boolean, false))
+  insert into public.students (id, adult_confirmed, leaderboard)
+  values (new.id,
+          coalesce((new.raw_user_meta_data ->> 'adult_confirmed')::boolean, false),
+          coalesce((new.raw_user_meta_data ->> 'leaderboard')::boolean, false))
   on conflict (id) do nothing;
   return new;
 end $$;
@@ -233,7 +237,7 @@ create policy "own row: update" on public.students for update to authenticated
   using (id = (select auth.uid())) with check (id = (select auth.uid()));
 -- adult_confirmed is set only at sign-up; the app cannot change it.
 revoke update on public.students from anon, authenticated;
-grant update (nickname, leaderboard, grado) on public.students to authenticated;
+grant update (nickname, leaderboard, grado, activa) on public.students to authenticated;
 
 drop policy if exists "own pruebas: read" on public.pruebas;
 drop policy if exists "own pruebas: add"  on public.pruebas;
@@ -348,8 +352,9 @@ order by votos_abajo desc, votos_arriba desc, question_id;
 -- bonuses: whole grade = Prueba points + racha bonuses + aciertos seguidos bonuses; one Materia = its correct answers ×
 -- points + its aciertos seguidos bonuses (the racha bonus belongs to the grade only).
 -- 18 Nov 2026 (grados_4to_6to): one board per grade, p_grado (last; 5to by default); every sum counts that grade's Pruebas.
+-- 21 Dec 2026 (tarea6_activa_top20): at most 20 rows (p_top_n null or larger = 20) plus the caller's own; inactive accounts left out.
 create or replace function public.tabla_posiciones(p_periodo text, p_materia text default null::text,
-  p_top_n integer default 8, p_inicio_semana text default 'lunes'::text,
+  p_top_n integer default 20, p_inicio_semana text default 'lunes'::text,
   p_zona text default 'America/Caracas'::text, p_pts_correcta integer default 10,
   p_grado text default '5to'::text)
 returns table(rango integer, apodo text, puntos integer, soy_yo boolean)
@@ -365,7 +370,7 @@ begin
   if p_materia is not null and p_materia not in ('CIE', 'LEN', 'MAT', 'SOC') then raise exception 'unknown materia'; end if;
   if p_inicio_semana not in ('lunes', 'domingo') then raise exception 'inicio_semana must be lunes or domingo'; end if;
   if p_grado not in ('4to', '5to', '6to') then raise exception 'grado must be 4to, 5to or 6to'; end if;
-  topn := case when p_top_n is null then 2147483647 else least(greatest(p_top_n, 1), 50) end;
+  topn := least(greatest(coalesce(p_top_n, 20), 1), 20);   -- tarea6: at most 20 rows (plus the caller's own)
   p_pts_correcta := least(greatest(coalesce(p_pts_correcta, 10), 0), 100);
   loc := now() at time zone p_zona;
   desde := case p_periodo
@@ -389,7 +394,7 @@ begin
                    where a.student_id = s.id and p.grado = p_grado and p.finished_at >= desde
                      and not p.sin_puntos and left(a.question_id, 3) = p_materia) end, 0)::int as total
     from public.students s
-    where s.leaderboard and s.nickname is not null),
+    where s.leaderboard and s.activa and s.nickname is not null),
   ranked as (
     select (rank() over (order by total desc))::int as r,
            row_number() over (order by total desc, lower(nickname)) as rn,

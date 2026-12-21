@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- aPrueba © TECADI Training Technologies Ltd. Todos los derechos reservados. Code, questions, texts, drawings and sounds. -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -963,6 +964,36 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
   /* the long Progreso titles take their own line on phones, so they never run under the sound and points buttons */
   body.v-progreso .info .tt { order: 3; flex-basis: 100%; }
 }
+
+/* ===================== Task 6, before going public (21 Dec 2026) ===================== */
+/* Sign-up: the link to the privacy notice inside the required tick box; the optional leaderboard box */
+.check .lnk { position: relative; appearance: none; background: none; border: 0; padding: 0; font: inherit; color: var(--g-pill); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.check .lnk::before { content: ""; position: absolute; inset: -18px -6px; }
+.ctab { background: #F4F6FA; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.ctab p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted2); }
+.ctab p b { color: var(--ink); }
+.lcard .olvido { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted2); text-align: center; }
+/* The copyright line («© Tecadi»): under the login card, at the foot of the Ayuda videos card, at the end of the privacy notice */
+.copy { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted2); }
+.lside { flex-direction: column; gap: 14px; }
+.vcard .copy { margin-top: 14px; text-align: right; }
+/* The privacy notice: the help video's panel, with scrolling text */
+.pover .box { width: min(720px, 100%); max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
+.pover .ptext { overflow-y: auto; padding: 0 8px 4px; color: var(--ink); }
+.pover .ptext p { margin: 0 0 12px; font-size: 16px; line-height: 1.55; }
+.pover .ptext .psub { font-style: italic; color: var(--muted2); }
+.pover .ptext .copy { margin: 16px 0 0; font-size: 13px; }
+@media (max-width: 599px) { .vover.pover { padding: 12px; } .pover .ptext p { font-size: 15px; } }
+/* Configuración: «Desactivar mi cuenta» under the account row */
+.crow.cdes { justify-content: flex-start; min-height: 0; }
+.crow.cdes .b-link { color: #A3261B; }
+@media (max-width: 599px) { .crow.cacct { flex-wrap: wrap; } .crow.cacct .b-sec { width: 100%; } }
+/* Tabla below 960 px: the switch card under the list gets the solid equivalent of the glass, so a full board (20 rows)
+   that pushes it to the bottom never leaves its text over the pilot watermark */
+.tswb5 .swcard5 { background: color-mix(in srgb, #fff 12%, var(--bg)); }
+/* Tabla: the line above the list (top 20) and «Te faltan {n} puntos» under it */
+.tlist5 .ttop5 { margin: -4px 0 0; padding: 0 6px 10px; font-size: 14px; line-height: 1.4; color: var(--muted2); }
+.tlist5 .tfalta { margin: 0; padding: 12px 6px 2px; font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--ink); }
 </style>
 </head>
 <body>
@@ -1203,16 +1234,28 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
      unique ignoring capitals and accents, 2 to 20 characters (checked again by the database). */
   const SUPABASE_URL = 'https://ctvaqvzvhxpyjwtpuycn.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_qa_L6c8kfiYHiht7E7tT9Q_i3MFqALs';   // publishable key: the access rules protect the data
-  const MIN_PASS = 6;                                                     // Supabase's default minimum password length
+  const MIN_PASS = 8;                                                     // task 6 (21 Dec 2026): same minimum as the Supabase Auth setting
   let sb = null;
   const client = () => sb || (window.supabase && window.supabase.createClient ? (sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)) : null);
   const noNet = () => { const e = new Error('offline'); e.offline = true; return e; };
   const isOffline = e => !e || e.offline || e.name === 'AuthRetryableFetchError' || e.status === 0 || /fetch|network|load failed/i.test(e.message || '');
+  // Supabase answers 429 when too many sign-ins come from one address (a class on one school Wi-Fi; task 6, 21 Dec 2026)
+  const isRateLimit = e => !!e && (e.status === 429 || e.code === 'over_request_rate_limit' || /rate limit|too many/i.test(e.message || ''));
   async function loadProfile(user) {
     const c = client(); if (!c) throw noNet();
-    const { data, error } = await c.from('students').select('nickname,leaderboard,grado').eq('id', user.id).maybeSingle();
+    const { data, error } = await c.from('students').select('nickname,leaderboard,grado,activa').eq('id', user.id).maybeSingle();
     if (error) throw error;
     Object.assign(state, { uid: user.id, email: user.email, user: (data && data.nickname) || null, enTabla: !!(data && data.leaderboard), grado: (data && data.grado) || '5to' });
+    // «Desactivar mi cuenta» (task 6, 21 Dec 2026): signing in again reactivates the account (back on the board if it was)
+    if (data && data.activa === false) { const r = await c.from('students').update({ activa: true }).eq('id', user.id).select('activa').single(); if (r.error) throw r.error; }
+  }
+  // «Desactivar mi cuenta»: the account leaves the board and is signed out; its data is kept. Returns true when saved.
+  async function deactivate() {
+    try {
+      const c = client(); if (!c || !state.uid) return false;
+      const { error } = await c.from('students').update({ activa: false }).eq('id', state.uid).select('activa').single();
+      return !error;
+    } catch (e) { return false; }
   }
   // Leaderboard switch (4 Nov 2026): the same switch on the Tabla de posiciones page and in Configuración.
   // New accounts start out of the board; joining or leaving takes effect at once. Returns true when saved.
@@ -1555,7 +1598,6 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
   // form addressed to the parent (required tick box); «Ya tengo cuenta» switches back. No tabs, no WhatsApp line.
   // Phones: the brand panel becomes a header strip with the logo and the tagline.
   const field = (id, key, type, auto, val = '') => `<label class="flabel" for="${id}">${esc(t(key))}</label><input class="field" id="${id}" type="${type}" autocomplete="${auto}" autocapitalize="none" spellcheck="false" value="${esc(val)}">`;
-  const tablaDefault = () => CFG.tablaPorDefecto === 'activado';
   // «Versión piloto» (24 Nov 2026): the sticker on the login card; the same words, faint, as a watermark on every other screen
   const piloto = () => `<small>${esc(t('textos.pilotoLinea1'))}</small><b>${esc(t('textos.pilotoLinea2'))}</b>`;
   function viewLogin() {
@@ -1577,20 +1619,24 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
             ${crear ? `<p class="note">${esc(t('textos.crearNota'))}</p>` : ''}
             ${field('email', 'textos.correo', 'email', 'email', state.loginEmail || '')}
             ${field('pass', 'textos.contrasena', 'password', crear ? 'new-password' : 'current-password')}
-            ${crear ? `<label class="check"><input type="checkbox" id="adulto"><span>${esc(t('textos.crearAdulto'))}</span></label>` : ''}
-            ${crear && tablaDefault() ? `<p class="note">${esc(t('textos.crearAvisoTabla'))}</p>` : ''}
+            ${crear ? `<label class="check"><input type="checkbox" id="adulto"><span>${esc(t('textos.crearAdulto', { aviso: '\u0001' })).replace('\u0001', `<button type="button" class="lnk" id="aviso">${esc(t('textos.crearAvisoEnlace'))}</button>`)}</span></label>
+            <div class="ctab"><p><b>${esc(t('textos.crearTablaTitulo'))}</b> ${esc(t('textos.crearTablaNota'))}</p>
+              <label class="check"><input type="checkbox" id="ctabla"><span>${esc(t('textos.crearTablaCasilla'))}</span></label></div>` : ''}
             <p class="error" id="err" role="alert"></p>
             <button class="b b-pri wide" type="submit" id="go">${esc(t(crear ? 'textos.crearBoton' : 'textos.entrarBoton'))}</button>
             <div class="divider"></div>
             ${crear ? `<button class="b-link" type="button" id="swap">${esc(t('textos.entrarDeNuevo'))}</button>`
               : `<p class="pv">${esc(t('textos.primeraVez'))}</p><button class="b b-sec wide" type="button" id="swap">${esc(t('textos.crearBoton'))}</button>`}
+            ${crear ? '' : `<p class="olvido">${esc(t('textos.loginOlvido'))}</p>`}
           </form>
+          <p class="copy lcopy">${esc(t('textos.copyright'))}</p>
         </div>
       </section>`;
     const $ = id => document.getElementById(id);
     // Switching between the two forms keeps the email already typed
     $('swap').onclick = () => go('login', { loginTab: crear ? 'entrar' : 'crear', loginEmail: $('email').value });
     $('lvideo').onclick = () => openVideoOver(VIDEOS[0], $('lvideo'));
+    if ($('aviso')) $('aviso').onclick = e => { e.preventDefault(); e.stopPropagation(); openPrivacidad($('aviso')); };
     const fail = key => { $('err').textContent = t(key, { n: MIN_PASS }); $('go').disabled = false; };
     $('f').addEventListener('submit', async e => {
       e.preventDefault();
@@ -1603,10 +1649,11 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
       try {
         const c = client(); if (!c) throw noNet();
         const { data, error } = crear
-          ? await c.auth.signUp({ email, password: pass, options: { data: { adult_confirmed: true } } })
+          ? await c.auth.signUp({ email, password: pass, options: { data: { adult_confirmed: true, leaderboard: $('ctabla').checked } } })
           : await c.auth.signInWithPassword({ email, password: pass });
         if (error) {
           if (isOffline(error)) return fail('textos.errorConexion');
+          if (isRateLimit(error)) return fail('textos.errorDemasiados');
           if (error.code === 'user_already_exists' || /already/i.test(error.message || '')) return fail('textos.errorExiste');
           if (error.code === 'weak_password' || /at least|password should/i.test(error.message || '')) return fail('textos.errorContrasenaCorta');
           return fail('textos.errorDatos');
@@ -1622,9 +1669,10 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
   const toggle = (id, on, label) => `<button type="button" class="tg" id="${id}" role="switch" aria-checked="${on}" aria-label="${esc(label)}"><span aria-hidden="true"></span></button>`;
 
   // Nickname after the first login (v0.3): one card on the grade background, the chivo «Saludo» beside it.
-  // The leaderboard switch starts as set by tablaPorDefecto and is saved together with the nickname.
+  // The leaderboard switch starts as the parent set it on the sign-up form (task 6, 21 Dec 2026; stored with the account)
+  // and is saved together with the nickname.
   function viewApodo() {
-    if (state.apodoTabla == null) state.apodoTabla = tablaDefault();
+    if (state.apodoTabla == null) state.apodoTabla = !!state.enTabla;
     const on = state.apodoTabla;
     app.innerHTML = `
       <section class="apodo">
@@ -1635,6 +1683,7 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
           <input class="field" id="nick" maxlength="20" autocomplete="nickname" spellcheck="false" value="${esc(state.apodoDraft || '')}">
           <p class="note">${esc(t('textos.apodoAyuda'))}</p>
           <div class="swbox"><div class="txt"><b>${esc(t('textos.tablaConfig'))}</b><small>${esc(t('textos.apodoTablaNota'))}</small></div>${toggle('swt', on, t('textos.tablaConfig'))}</div>
+          <p class="note">${esc(t('textos.apodoPrivacidad'))}</p>
           <p class="error" id="err" role="alert"></p>
           <div class="actions"><button class="b b-pri" type="submit" id="go">${esc(t('textos.apodoBoton'))}</button></div>
         </form>
@@ -1711,9 +1760,15 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
           <p class="okmsg" id="gok" role="status">${state.gradoOk ? esc(t('textos.guardado')) : ''}</p>
           <div class="line"></div>
           <p class="sec">${esc(t('textos.cuenta'))}</p>
-          <div class="crow"><span class="email">${esc(state.email)}</span><button class="b b-sec" id="salir">${esc(t('textos.cerrarSesion'))}</button></div>
+          <div class="crow cacct"><span class="email">${esc(state.email)}</span><button class="b b-sec" id="salir">${esc(t('textos.cerrarSesion'))}</button></div>
+          <div class="crow cdes"><button class="b-link" type="button" id="desact">${esc(t('textos.desactivarCuenta'))}</button></div>
+          <p class="error" id="deserr" role="alert"></p>
         </div>
-      </section>`;
+      </section>
+      ${state.desact ? `<div class="qconfirm" id="dconf"><div class="box" role="alertdialog" aria-modal="true" aria-labelledby="dconf-t">
+        <p id="dconf-t">${esc(t('textos.desactivarPregunta'))}</p>
+        <div class="actions"><button class="b b-sec" id="des-yes">${esc(t('textos.desactivarSi'))}</button><button class="b b-pri" id="des-no">${esc(t('textos.desactivarNo'))}</button></div>
+      </div></div>` : ''}`;
     const $ = id => document.getElementById(id);
     $('swsnd').onclick = () => { toggleSound(); viewConfig(); $('swsnd').focus(); };
     $('swtab').onclick = async () => {
@@ -1723,6 +1778,19 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
       viewConfig(); $('swtab').focus();
     };
     $('salir').onclick = signOut;
+    $('desact').onclick = () => { state.desact = true; viewConfig(); $('des-no').focus(); };
+    if (state.desact) {
+      const back = () => { state.desact = false; viewConfig(); $('desact').focus(); };
+      $('des-no').onclick = back;
+      $('dconf').onkeydown = e => { if (e.key === 'Escape') back(); };
+      $('des-yes').onclick = async () => {
+        $('des-yes').disabled = true;
+        const ok = await deactivate();
+        state.desact = false;
+        if (!ok) { viewConfig(); $('deserr').textContent = t('textos.errorConexion'); return; }
+        signOut();
+      };
+    }
     state.gradoOk = false;
     if ($('cgrado')) $('cgrado').onclick = () => go('grado', { gradoModo: 'cambio', gradoSel: G() });
     $('f').addEventListener('submit', async e => {
@@ -1842,7 +1910,7 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
           <ul class="alist">${lines.map(([k, ic]) => `<li><span class="aic">${micon(ic)}</span><span>${esc(t('textos.' + k, vars))}</span></li>`).join('')}</ul>
         </div>
         <img class="chivo" src="${chivo('pensando')}" alt="" aria-hidden="true">
-        <section class="vcard"><h2>${esc(t('textos.ayudaVideos'))}</h2><div class="vgrid">${VIDEOS.map(vTile).join('')}</div></section>
+        <section class="vcard"><h2>${esc(t('textos.ayudaVideos'))}</h2><div class="vgrid">${VIDEOS.map(vTile).join('')}</div><p class="copy">${esc(t('textos.copyright'))}</p></section>
       </section>`;
     app.querySelectorAll('[data-video]').forEach(b => b.onclick = () => { go('ayuda', { video: b.dataset.video }); playIn(app); });
   }
@@ -2023,7 +2091,7 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
     const payload = { id: record.id, grado: record.grado, tipo: record.tipo, materia: record.materia, tema: record.tema,
       started_at: record.inicio, finished_at: record.fin, duracion_seg: record.duracionSeg,
       n_preguntas: respuestas.length, n_correctas: correctas, puntos: record.puntos,
-      ajustes: { bonoRacha: CFG.bonoRacha, aciertosSeguidosDesde: CFG.aciertosSeguidosDesde, bonoAciertoSeguido: CFG.bonoAciertoSeguido, zonaHoraria: CFG.zonaHoraria },
+      ajustes: { puntosPorCorrecta: CFG.puntosPorCorrecta, puntosPorIncorrecta: CFG.puntosPorIncorrecta, bonoRacha: CFG.bonoRacha, aciertosSeguidosDesde: CFG.aciertosSeguidosDesde, bonoAciertoSeguido: CFG.bonoAciertoSeguido, zonaHoraria: CFG.zonaHoraria },
       answers: respuestas.map((r, k) => ({ question_id: r.id, posicion: k + 1, opcion: r.opcion, correcta: r.correcta, tiempo_ms: r.ms, answered_at: r.at })) };
     save(keyPend(state.uid), load(keyPend(state.uid), []).concat([{ record, payload }]));
     sendPending();
@@ -2218,13 +2286,13 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
      own row in yellow), the switch card at the side. «Mi práctica»: points this week and last week, bars per week. */
   let tablaCache = {};
   const TPER = [['semana', 'textos.tablaSemana'], ['mes', 'textos.tablaMes'], ['siempre', 'textos.tablaSiempre']];
-  /* Rows on the board: tablaTop is a number, or «todos» (everyone who joined). */
-  function topN() { return CFG.tablaTop === 'todos' ? Infinity : CFG.tablaTop; }
+  /* Rows on the board: tablaTop, 3 to 20 (task 6, 21 Dec 2026: the database lists at most 20; «todos» retired). */
+  function topN() { return CFG.tablaTop; }
   async function loadTabla(key, per, mat) {
     tablaCache[key] = { loading: true };
     try {
       const c = client(); if (!c) throw noNet();
-      const { data, error } = await c.rpc('tabla_posiciones', { p_periodo: per, p_materia: mat, p_top_n: CFG.tablaTop === 'todos' ? null : CFG.tablaTop,
+      const { data, error } = await c.rpc('tabla_posiciones', { p_periodo: per, p_materia: mat, p_top_n: topN(),
         p_inicio_semana: CFG.inicioSemana, p_zona: CFG.zonaHoraria, p_pts_correcta: CFG.puntosPorCorrecta, p_grado: G() });
       if (error) throw error;
       tablaCache[key] = { rows: data || [] };
@@ -2264,13 +2332,16 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
     const per = state.tPer || 'semana', mat = state.tMat || null, key = per + '|' + (mat || 'ALL');
     const T0 = tablaCache[key];
     if (!T0) loadTabla(key, per, mat);
-    let list;
+    let list, falta = 0;
     if (!T0 || T0.loading) list = `<ol class="brd5" aria-busy="true">${'<li class="ph"><span class="rk4"></span><span class="nk"></span></li>'.repeat(3)}</ol>`;
     else if (T0.error) list = `<p class="error">${esc(t('textos.errorConexion'))}</p>`;
     else {
       const rows = T0.rows, ranked = rows.filter(r => r.rango !== null);
       const li = r => `<li class="${r.soy_yo ? 'me' : ''}"><span class="rk4${r.rango >= 1 && r.rango <= 3 ? ' md' + r.rango : ''}">${r.rango === null ? '–' : r.rango}</span>`
         + `<span class="nk">${esc(r.soy_yo ? t('textos.tablaTu', { apodo: r.apodo }) : r.apodo)}</span><b class="pp">${esc(t('textos.puntosTotales', { n: r.puntos }))}</b></li>`;
+      // «Te faltan {n} puntos» (task 6): the student is on the board but below the top; n = the last place's points − theirs + 1
+      const own = rows.find(r => r.soy_yo), last = rows[topN() - 1];
+      falta = own && rows.indexOf(own) >= topN() && last && !last.soy_yo ? last.puntos - own.puntos + 1 : 0;
       list = (ranked.length ? '' : `<p class="tnote4">${esc(t('textos.tablaVacia'))}</p>`)
         + (rows.length ? `<ol class="brd5">${rows.map(li).join('')}</ol>` : '');
     }
@@ -2295,7 +2366,9 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
           <button class="tfbtn5" id="tfbtn" aria-haspopup="dialog" aria-expanded="${!!state.tPanel}"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>${esc(filtro)}</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="tlist5">
             <div class="thead5"><b>${esc(filtro)}</b>${per === 'semana' ? `<span>${esc(t('textos.tablaReinicio'))}</span>` : ''}</div>
+            <p class="ttop5">${esc(t('textos.tablaTopLinea', { n: topN() }))}</p>
             <div class="tscroll5">${list}</div>
+            ${falta > 0 ? `<p class="tfalta">${esc(t('textos.tablaTeFaltan', { n: falta }))}</p>` : ''}
           </div>
           <div class="tswb5">${swcard.replace(/id="(swt4|swerr)"/g, 'id="$1b"')}</div>
         </div>
@@ -2376,11 +2449,28 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
     d.querySelector('#vclose').focus();
     playIn(d);
   }
+  // The privacy notice (task 6, 21 Dec 2026): a panel over the sign-up form, opened from the link in the tick box.
+  // «Cerrar», Escape or a tap outside closes it; the form keeps what was typed (no redraw) and the focus returns to the link.
+  function openPrivacidad(from) {
+    closePrivacidad();
+    const d = document.createElement('div'); d.className = 'vover pover'; d.id = 'pover';
+    const parts = Array.from({ length: 8 }, (_, i) => `<p><b>${esc(t('textos.privacidad' + (i + 1) + 'Titulo'))}</b> ${esc(t('textos.privacidad' + (i + 1)))}</p>`).join('');
+    d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="pover-t"><div class="bar"><b id="pover-t">${esc(t('textos.privacidadTitulo'))}</b>
+      <button class="vx" type="button" id="pclose"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>${esc(t('textos.privacidadCerrar'))}</button></div>
+      <div class="ptext" tabindex="0"><p class="psub">${esc(t('textos.privacidadSub'))}</p>${parts}<p class="copy">${esc(t('textos.copyright'))}</p></div></div>`;
+    document.body.appendChild(d);
+    const close = () => { closePrivacidad(); if (from && from.isConnected) from.focus(); };
+    d.querySelector('#pclose').onclick = close;
+    d.onclick = e => { if (e.target === d) close(); };
+    d.onkeydown = e => { if (e.key === 'Escape') close(); };
+    d.querySelector('#pclose').focus();
+  }
+  function closePrivacidad() { const d = document.getElementById('pover'); if (d) d.remove(); }
   function closeVideoOver() { const d = document.getElementById('vover'); if (d) { d.querySelectorAll('video').forEach(x => { try { x.pause(); x.removeAttribute('src'); x.load(); } catch (e) { /* keep going */ } }); d.remove(); } }
 
   const VIEWS = { grado: viewGrado, tabla: viewTabla, login: viewLogin, apodo: viewApodo, config: viewConfig, ayuda: viewAyuda, home: viewHome, materia: viewMateria, intro: viewIntro, pregunta: viewPregunta, resultado: viewResultado, respuestas: viewRespuestas, progreso: viewProgreso };
   function render() {
-    stopVideos(); closeVideoOver();   // 23 Nov 2026: a redraw never leaves a video playing or downloading
+    stopVideos(); closeVideoOver(); closePrivacidad();   // 23 Nov 2026: a redraw never leaves a video playing or downloading
     if (!state.uid) state.view = 'login';                                  // not signed in
     else if (!state.user && state.view !== 'login') state.view = 'apodo';  // signed in, no nickname yet
     if (!VIEWS[state.view]) state.view = 'home';

@@ -41,7 +41,7 @@ const ptsNum = async p => parseInt((await p.locator('#ptsbtn .n').innerText()).r
 const overflow = p => p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
 const rail = async (p, v) => { await p.click(`[data-rail="${v}"]`); await p.waitForTimeout(120); };
 async function signUp(p, email, nick, board = true) {
-  await p.click('#swap'); await p.fill('#email', email); await p.fill('#pass', 'clave123'); await p.check('#adulto'); await p.click('#go');
+  await p.click('#swap'); await p.fill('#email', email); await p.fill('#pass', 'clave123'); await p.check('#adulto'); await p.check('#ctabla'); await p.click('#go');
   await p.waitForTimeout(150); await p.fill('#nick', nick);
   if (!board) await p.click('#swt');
   await p.click('#go'); await p.waitForTimeout(150);
@@ -152,7 +152,7 @@ async function playAll(p, pattern) {   // pattern(i) = answer correctly?
     await visit('01-login');
     await q.click('#lvideo'); await q.waitForTimeout(150); await visit('01b-login-video'); await q.keyboard.press('Escape'); await q.waitForTimeout(60);   // the help video over the login (23 Nov 2026)
     await q.click('#swap'); await visit('02-crear');
-    await q.fill('#email', `s${w}@x.com`); await q.fill('#pass', 'clave123'); await q.check('#adulto'); await q.click('#go'); await q.waitForTimeout(150);
+    await q.fill('#email', `s${w}@x.com`); await q.fill('#pass', 'clave123'); await q.check('#adulto'); await q.check('#ctabla'); await q.click('#go'); await q.waitForTimeout(150);
     await visit('03-apodo'); await q.fill('#nick', 'Ana' + w); await q.click('#go'); await q.waitForTimeout(150);
     await visit('03b-grado'); await q.click('[data-g="5to"]'); await visit('03c-grado-elegido'); await q.click('#go'); await q.waitForTimeout(150);   // the grade step (18 Nov 2026)
     await visit('04-pruebas');

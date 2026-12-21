@@ -11,11 +11,10 @@
   "sonidoInicial": "activado",
   "volumenSonido": 0.4,
   "respuestaQueCuenta": "mejor",
-  "tablaTop": "todos",
+  "tablaTop": 20,
   "progresoSemanas": 8,
   "inicioSemana": "lunes",
   "zonaHoraria": "America/Caracas",
-  "tablaPorDefecto": "activado",
   "temasIncluidos": [
     "T01",
     "T02",

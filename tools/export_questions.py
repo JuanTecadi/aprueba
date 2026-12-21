@@ -26,6 +26,9 @@ DAYS = {'día': 1, 'días': 1, 'mes': 30, 'meses': 30, 'año': 365, 'años': 365
 LEADS = ('hace unos ', 'hace ', 'a unos ', 'unos ', 'en el ', 'siglo ')
 
 
+# Ownership notice written at the top of every question file (task 6, «before going public», 21 December 2026)
+COPYRIGHT = '© TECADI Training Technologies Ltd. Todos los derechos reservados. Preguntas, respuestas y explicaciones de aPrueba.'
+
 def roman(s):
     n = [ROMAN[c] for c in s]
     return sum(-a if a < b else a for a, b in zip(n, n[1:] + [0]))
@@ -106,7 +109,7 @@ def main(src, out):
         assert len(set(x['options'])) == 4, f"{x['id']}: two options have the same text"
         assert x['subtema'] in known, x['id']
     with open(out, 'w', encoding='utf-8') as f:
-        json.dump(dict(source=src.split('/')[-1], materias=materias, questions=questions),
+        json.dump(dict(copyright=COPYRIGHT, source=src.split('/')[-1], materias=materias, questions=questions),
                   f, ensure_ascii=False)
     print(f'{len(questions)} questions written to {out}')
 

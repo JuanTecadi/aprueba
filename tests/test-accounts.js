@@ -35,7 +35,7 @@ const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.joi
     await p.click('#swap');
     ok(`${tag} sign-up form addressed to the parent`, (await p.locator('.lcard h1').innerText()) === TX.crearTitulo && (await p.locator('.lcard').innerText()).includes(TX.crearNota));
     await p.fill('#email', `papa${w}@x.com`); await p.fill('#pass', '123'); await p.click('#go');
-    ok(`${tag} short password refused`, (await err(p)).includes('al menos 6 caracteres'));
+    ok(`${tag} short password refused`, (await err(p)).includes('al menos 8 caracteres'));
     await p.fill('#pass', 'clave123'); await p.click('#go');
     ok(`${tag} tick box required`, (await err(p)) === TX.errorAdulto);
     await p.check('#adulto'); await p.click('#go'); await p.waitForTimeout(200);

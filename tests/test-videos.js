@@ -28,7 +28,7 @@ async function newPage(b, w = 1180, h = 820) {
 }
 const shot = async (p, n) => { if (OUT) { fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: path.join(OUT, n + '.png'), fullPage: true }); } };
 async function signUpTo(p, email, nick) {
-  await p.click('#swap'); await p.fill('#email', email); await p.fill('#pass', 'clave123'); await p.check('#adulto'); await p.click('#go');
+  await p.click('#swap'); await p.fill('#email', email); await p.fill('#pass', 'clave123'); await p.check('#adulto'); await p.check('#ctabla'); await p.click('#go');
   await p.waitForTimeout(150); await p.fill('#nick', nick); await p.click('#go'); await p.waitForTimeout(200);
   await p.click('[data-g="5to"]'); await p.click('#go'); await p.waitForTimeout(300);
 }
