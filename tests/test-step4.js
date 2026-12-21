@@ -1,4 +1,4 @@
-// v0.3 step 4 (8 Nov 2026): Progreso (the summary since 3 Dec 2026, and the map of one Materia, with the Materia colour scale) and Tabla
+// v0.3 step 4 (8 Nov 2026): Progreso (the heat map since 21 Dec 2026: four Materia panels, the tone by level, the ✓ at Dominado) and Tabla
 // («Posiciones» with medals, filters in one row and the switch card; «Mi práctica»); at 1180 × 820, 820 × 1180 and 390 × 844.
 // Progress and Pruebas are seeded in the stand-in database: Ciencias Tema 12 and Matemáticas Tema 1 fully right
 // («Dominado»), Ciencias Tema 1 about half, Ciencias Tema 3 answered but all wrong, one Prueba last week.
@@ -58,7 +58,7 @@ const noScrollX = p => p.evaluate(() => document.documentElement.scrollWidth <= 
 const css = (p, sel, prop) => p.locator(sel).first().evaluate((e, pr) => getComputedStyle(e)[pr], prop);
 // WCAG contrast between an element's text colour and its background colour
 const contrast = (p, sel) => p.locator(sel).first().evaluate(e => {
-  const rgb = s => s.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+  const rgb = s => { const v = s.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number); return s.startsWith('color(') ? v.map(x => x * 255) : v; };   // color-mix() gives color(srgb …) (21 Dec 2026)
   const L = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
   let el = e, bg = getComputedStyle(el).backgroundColor; while (/rgba\(0, 0, 0, 0\)|transparent/.test(bg) && el.parentElement) { el = el.parentElement; bg = getComputedStyle(el).backgroundColor; }
   const a = L(rgb(getComputedStyle(e).color)), b = L(rgb(bg)); return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
@@ -70,73 +70,58 @@ const contrast = (p, sel) => p.locator(sel).first().evaluate(e => {
     const p = await open(b, w, h), tag = `${w}`;
     const shot = async n => { if (OUT) await p.screenshot({ path: `${OUT}/${n}-${w}.png`, fullPage: w === 390 }); ok(`${tag} ${n}: no horizontal scroll`, await noScrollX(p)); };
 
-    // ---------- Progreso summary (3 Dec 2026; replaces the Todo map of 48 rows) ----------
-    // Expected shares from the seed: Ciencias T12 all right, T01 half; Matemáticas T01 all right; nothing else right
-    const nM = m => BANK.questions.filter(q => q.materia === m).length;
-    const rightCIE = qs('CIE', 'T12').length + Math.floor(qs('CIE', 'T01').length / 2), rightMAT = qs('MAT', 'T01').length;
-    const pc = { CIE: Math.floor(rightCIE / nM('CIE') * 100), LEN: 0, MAT: Math.floor(rightMAT / nM('MAT') * 100), SOC: 0 };
-    const pcG = Math.floor((rightCIE + rightMAT) / BANK.questions.length * 100);
+    // ---------- Progreso: the heat map (21 Dec 2026; replaces the summary and the Materia maps of 3 Dec 2026) ----------
+    // From the seed: Ciencias T12 all right (Dominado), T01 half (level 3), T03 answered all wrong (soft tint);
+    // Matemáticas T01 all right (Dominado); nothing else answered. Sociales has 11 Temas (Tema 12 plain).
     await p.click('[data-rail="progreso"]'); await p.waitForTimeout(80);
-    ok(`${tag} summary: title, grade pill, rail Progreso selected, no back link, no tabs`, (await p.locator('#top h1').innerText()) === TX.mapaTodoTitulo
-      && (await p.locator('#top .gpill').count()) === 1 && (await p.getAttribute('[data-rail="progreso"]', 'aria-current')) === 'page' && (await p.locator('#top .b-back').count()) === 0
-      && (await p.locator('[data-mat]').count()) === 0 && (await p.locator('.mtr').count()) === 0);
-    ok(`${tag} summary: the grade tile «Todo 5to» ${pcG} %, not a button`, (await p.locator('.pgr b').innerText()) === 'Todo 5to' && (await p.locator('.pgr .ppct').innerText()) === `${pcG} %`
-      && (await p.locator('.pgr').evaluate(e => e.tagName)) === 'DIV');
-    ok(`${tag} summary: four Materia tiles, buttons, in order`, (await p.locator('button.ptile').count()) === 4 && (await p.locator('.ptile .ptn').allInnerTexts()).join() === 'Ciencias,Lengua,Matemáticas,Sociales');
-    for (const m of ['CIE', 'LEN', 'MAT', 'SOC']) ok(`${tag} summary: ${m} ${pc[m]} % with its bar`, (await p.locator(`[data-go="${m}"] .ppct`).innerText()) === `${pc[m]} %`
-      && (await p.locator(`[data-go="${m}"] .ptrk i`).getAttribute('style')).includes(`width:${pc[m]}%`));
-    ok(`${tag} summary: Temas started (Ciencias 3 de 12, Sociales 0 de 11)`, (await p.locator('[data-go="CIE"] .pini').innerText()) === TX.mapaTemasIniciados.replace('{n}', 3).replace('{total}', 12)
-      && (await p.locator('[data-go="SOC"] .pini').innerText()) === TX.mapaTemasIniciados.replace('{n}', 0).replace('{total}', 11));
-    ok(`${tag} summary: no «Dominado» under 80 %`, (await p.locator('.pdom').count()) === 0);
-    ok(`${tag} summary: the note`, (await p.locator('.mnote').innerText()) === TX.mapaResumenNota);
-    ok(`${tag} summary: no points, no mascot`, !/puntos/i.test(await p.locator('#app').innerText()) && (await p.locator('#app img').count()) === 0);
-    const crS = [await contrast(p, '.pgr b'), await contrast(p, '[data-go="MAT"] .ppct'), await contrast(p, '[data-go="SOC"] .pini'), await contrast(p, '[data-go="CIE"] .ptn')];
-    ok(`${tag} summary: texts pass 4.5:1 (${crS.map(x => x.toFixed(1)).join(', ')})`, Math.min(...crS) >= 4.5);
-    if (w === 1180) ok(`${tag} summary: fits on screen`, (await p.locator('.mnote').evaluate(e => e.getBoundingClientRect().bottom)) <= h);
-    await shot('1-mapa-resumen');
+    ok(`${tag} map: title, grade pill, rail Progreso selected, no back link`, (await p.locator('#top h1').innerText()) === TX.mapaTodoTitulo
+      && (await p.locator('#top .gpill').count()) === 1 && (await p.getAttribute('[data-rail="progreso"]', 'aria-current')) === 'page' && (await p.locator('#top .b-back').count()) === 0);
+    ok(`${tag} map: none of the old map parts`, (await p.locator('.ptile, .pgr, .pmini, .tc4, .mkey, .mtr').count()) === 0);
+    ok(`${tag} map: four Materia panels, buttons, in order`, (await p.locator('button.hpan').count()) === 4
+      && (await p.locator('.hpan .hph b').allInnerTexts()).join() === 'Ciencias,Lengua,Matemáticas,Sociales');
+    ok(`${tag} map: 12 tiles a panel, numbered 1 to 12, no names`, (await p.locator('.hpan.m-CIE .hx').count()) === 12
+      && (await p.locator('.hpan.m-CIE .hx b').allInnerTexts()).join() === '1,2,3,4,5,6,7,8,9,10,11,12'
+      && !(await p.locator('.hpan.m-CIE').innerText()).includes(BANK.materias[0].temas[0].name));
+    const hx = (m, n) => `.hpan.m-${m} .hx:nth-child(${n})`;
+    ok(`${tag} map: Ciencias Tema 12 Dominado: full Ciencias tone and the yellow ✓`, (await p.locator(hx('CIE', 12)).getAttribute('class')).includes('h5')
+      && (await p.locator(hx('CIE', 12) + ' .tck').count()) === 1 && (await css(p, hx('CIE', 12), 'backgroundColor')) === 'rgb(10, 110, 156)');
+    ok(`${tag} map: Ciencias Tema 1 (half right) on step 3, no ✓`, (await p.locator(hx('CIE', 1)).getAttribute('class')).includes('h3') && (await p.locator(hx('CIE', 1) + ' .tck').count()) === 0);
+    ok(`${tag} map: Ciencias Tema 3 (all wrong) and Tema 5 (not started) on the soft tint`, (await p.locator(hx('CIE', 3)).getAttribute('class')).includes('h0')
+      && (await css(p, hx('CIE', 5), 'backgroundColor')) === 'rgb(227, 244, 252)');
+    ok(`${tag} map: Matemáticas Tema 1 Dominado`, (await p.locator(hx('MAT', 1)).getAttribute('class')).includes('h5') && (await p.locator(hx('MAT', 1) + ' .tck').count()) === 1);
+    ok(`${tag} map: Sociales 11 tiles and a plain Tema 12`, (await p.locator('.hpan.m-SOC .hx:not(.hoff)').count()) === 11 && (await p.locator(hx('SOC', 12)).getAttribute('class')).includes('hoff')
+      && (await p.locator(hx('SOC', 12)).innerText()) === '');
+    ok(`${tag} map: one ✓ in Ciencias and Matemáticas, none in Lengua and Sociales`, (await p.locator('.hpan .tck').count()) === 2);
+    const lab = (m, d, tot) => TX.mapaPanel.replace('{materia}', m).replace('{d}', d).replace('{total}', tot);
+    ok(`${tag} map: panel labels for screen readers`, (await p.getAttribute('.hpan.m-CIE', 'aria-label')) === lab('Ciencias', 1, 12)
+      && (await p.getAttribute('.hpan.m-SOC', 'aria-label')) === lab('Sociales', 0, 11) && (await p.locator('.hgrid [aria-hidden="true"]').count()) >= 48);
+    ok(`${tag} map: the Materia symbol drawn faint over the tiles`, (await p.locator('.hpan .hsym .ic').count()) === 4 && Number(await css(p, '.hpan.m-CIE .hsym', 'opacity')) < 0.5);
+    ok(`${tag} map: the note`, (await p.locator('.mnote').innerText()) === TX.mapaNota2);
+    ok(`${tag} map: no points, no mascot`, !/puntos/i.test(await p.locator('#app').innerText()) && (await p.locator('#app img').count()) === 0);
+    const crS = [await contrast(p, hx('CIE', 1) + ' b'), await contrast(p, hx('CIE', 3) + ' b'), await contrast(p, hx('CIE', 12) + ' b'), await contrast(p, hx('MAT', 1) + ' b'),
+      await contrast(p, hx('LEN', 2) + ' b'), await contrast(p, hx('SOC', 2) + ' b'), await contrast(p, '.hpan.m-MAT .hph b'), await contrast(p, '.hpan.m-SOC .hph b')];
+    ok(`${tag} map: numbers and names pass 4.5:1 (${crS.map(x => x.toFixed(1)).join(', ')})`, Math.min(...crS) >= 4.5);
+    const top = m => p.locator('.hpan.m-' + m).evaluate(e => Math.round(e.getBoundingClientRect().top));
+    const cols = (await top('CIE')) === (await top('LEN')) ? 2 : 1;
+    ok(`${tag} map: ${w === 820 ? 'one panel a row on the tablet held upright' : 'two panels a row'}`, cols === (w === 820 ? 1 : 2));
+    if (w === 1180) ok(`${tag} map: fits on screen`, (await p.locator('.mnote').evaluate(e => e.getBoundingClientRect().bottom)) <= h);
+    ok(`${tag} map: every panel is a touch area of 56 px or more`, Math.min(...await p.$$eval('.hpan', es => es.map(e => Math.min(e.offsetWidth, e.offsetHeight)))) >= 56);
+    await shot('1-mapa');
 
-    // ---------- Map: one Materia ----------
-    await p.click('[data-go="CIE"]'); await p.waitForTimeout(80);
-    ok(`${tag} Ciencias map: title, deep Ciencias background, «‹ Volver»`, (await p.locator('#top h1').innerText()) === 'Mapa · Ciencias'
-      && (await p.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(10, 78, 112)' && (await p.locator('#top #back').count()) === 1);
-    ok(`${tag} Ciencias map: five small tiles (Todo 5to and the four Materias), Ciencias ringed`, (await p.locator('.pmini .pmt').count()) === 5
-      && (await p.locator('.pmt.pmg b').innerText()) === 'Todo 5to' && (await p.locator('.pmt.pmg span').innerText()) === `${pcG} %`
-      && (await p.getAttribute('.pmt[data-go="CIE"]', 'aria-pressed')) === 'true' && (await p.getAttribute('.pmt[data-go="LEN"]', 'aria-pressed')) === 'false'
-      && (await p.locator('.pmt[data-go="CIE"] span').innerText()) === `${pc.CIE} %`);
-    ok(`${tag} Ciencias map: 12 Tema cards with the Tema icon and «TEMA N»`, (await p.locator('.tc4').count()) === 12 && (await p.locator('.tc4 .tch .ic').count()) === 12
-      && (await p.locator('.tc4:nth-child(1) .tch').innerText()).trim() === 'TEMA 1');
-    ok(`${tag} Ciencias map: Tema 12 «✓ Dominado», full bar, 100 %`, (await p.locator('.tc4:nth-child(12) .dom').count()) === 1 && (await p.locator('.tc4:nth-child(12) .tcb b').innerText()) === '100 %'
-      && (await css(p, '.tc4:nth-child(12)', 'backgroundColor')) === 'rgb(10, 110, 156)');
-    const t1 = qs('CIE', 'T01').length, pc1 = Math.floor(Math.floor(t1 / 2) / t1 * 100);
-    ok(`${tag} Ciencias map: Tema 1 bar and number = ${pc1} %`, (await p.locator('.tc4:nth-child(1) .tcb b').innerText()) === `${pc1} %`
-      && (await p.locator('.tc4:nth-child(1) .trk i').getAttribute('style')).includes(`width:${pc1}%`));
-    ok(`${tag} Ciencias map: Tema 3 answered all wrong shows 0 %`, (await p.locator('.tc4:nth-child(3) .tcb b').innerText()) === '0 %');
-    ok(`${tag} Ciencias map: not started = dashed card «Aún no»`, (await p.locator('.tc4:nth-child(5) .tcno').innerText()) === TX.mapaAunNo && (await css(p, '.tc4:nth-child(5)', 'borderTopStyle')) === 'dashed');
-    // 3 Dec 2026: the key under the cards, one scale «Por practicar», the dashed box, five steps, «Dominado»
-    ok(`${tag} Ciencias map: the key «Por practicar» dashed + five steps «Dominado»`, (await p.locator('.mkey').innerText()).replace(/\s+/g, ' ').trim() === `${TX.mapaPorPracticar} ${TX.mapaDominado}`
-      && (await p.locator('.mkey .sw4').count()) === 6 && (await p.locator('.mkey .sw4').first().getAttribute('class')).includes('lv0'));
-    ok(`${tag} Ciencias map: the note under the map with 80`, (await p.locator('.mnote').innerText()) === TX.mapaNota.replace('{p}', '80'));
-    const cr = [await contrast(p, '.tc4:nth-child(1) .tch span'), await contrast(p, '.tc4:nth-child(1) .tcn'), await contrast(p, '.tc4:nth-child(12) .tcn'), await contrast(p, '.tc4:nth-child(5) .tcno'), await contrast(p, '.tc4:nth-child(12) .dom'),
-      await contrast(p, '.pmt.pmg b'), await contrast(p, '.pmt[data-go="LEN"] b')];
-    ok(`${tag} Ciencias map: texts pass 4.5:1 (${cr.map(x => x.toFixed(1)).join(', ')})`, Math.min(...cr) >= 4.5);
-    if (w === 1180) ok(`${tag} Ciencias map: tiles, 12 cards, key and note fit on screen`, (await p.locator('.mnote').evaluate(e => e.getBoundingClientRect().bottom)) <= h);
-    await shot('2-mapa-ciencias');
-    await p.click('.pmt[data-go="LEN"]'); await p.waitForTimeout(60);
-    ok(`${tag} small tile Lengua: its map, 12 Tema icons, deep Lengua background, Lengua ringed`, (await p.locator('#top h1').innerText()) === 'Mapa · Lengua' && (await p.locator('.tc4 .tch .ic').count()) === 12
-      && (await p.evaluate(() => getComputedStyle(document.body).backgroundColor)) === 'rgb(129, 27, 78)' && (await p.getAttribute('.pmt[data-go="LEN"]', 'aria-pressed')) === 'true');
-    await p.click('.pmt[data-go="SOC"]'); await p.waitForTimeout(60);
-    ok(`${tag} Sociales map: 11 cards and «Tema 12» not active`, (await p.locator('.tc4:not(.off)').count()) === 11 && (await p.locator('.tc4.off').innerText()) === 'TEMA 12');
-    await p.click('.pmt[data-go="MAT"]'); await p.waitForTimeout(60);
-    ok(`${tag} Matemáticas map: Tema 1 Dominado`, (await p.locator('.tc4:nth-child(1) .dom').count()) === 1);
-    await shot('3-mapa-matematicas');
-    await p.click('.pmt.pmg'); await p.waitForTimeout(60);
-    ok(`${tag} small tile Todo 5to: back to the summary`, (await p.locator('.pgr').count()) === 1 && (await p.locator('#top h1').innerText()) === TX.mapaTodoTitulo);
-    await p.click('[data-go="SOC"]'); await p.waitForTimeout(60); await p.click('#back'); await p.waitForTimeout(60);
-    ok(`${tag} «‹ Volver» on a map: back to the summary`, (await p.locator('.pgr').count()) === 1);
-    await p.click('[data-go="MAT"]'); await p.waitForTimeout(60); await p.click('[data-rail="progreso"]'); await p.waitForTimeout(60);
-    ok(`${tag} rail Progreso from a map: the summary`, (await p.locator('.pgr').count()) === 1);
-    await p.click('[data-rail="home"]'); await p.click('[data-rail="progreso"]'); await p.waitForTimeout(60);
-    ok(`${tag} Progreso opens on the summary again`, (await p.locator('.pgr').count()) === 1);
+    // ---------- From the map to a Materia and back ----------
+    await p.click('.hpan.m-CIE'); await p.waitForTimeout(80);
+    ok(`${tag} panel Ciencias: opens the Ciencias Pruebas screen, rail Pruebas selected`, (await p.locator('#top h1').innerText()) === 'Ciencias' && (await p.locator('.ttiles').count()) === 1
+      && (await p.getAttribute('[data-rail="home"]', 'aria-current')) === 'page');
+    await p.click('#back'); await p.waitForTimeout(80);
+    ok(`${tag} «‹ Volver» after the map: back to the map`, (await p.locator('.hmap').count()) === 1 && (await p.locator('#top h1').innerText()) === TX.mapaTodoTitulo);
+    await p.click('.hpan.m-MAT'); await p.waitForTimeout(60); await p.click('.ttile[data-t]'); await p.waitForTimeout(60); await p.click('#back'); await p.waitForTimeout(60);
+    ok(`${tag} intro then «‹ Volver»: the Matemáticas screen`, (await p.locator('#top h1').innerText()) === 'Matemáticas');
+    await p.click('#back'); await p.waitForTimeout(60);
+    ok(`${tag} … and «‹ Volver» again: still back to the map`, (await p.locator('.hmap').count()) === 1);
+    await p.click('[data-rail="home"]'); await p.waitForTimeout(60); await p.click('[data-m="LEN"]'); await p.waitForTimeout(60); await p.click('#back'); await p.waitForTimeout(60);
+    ok(`${tag} a Materia opened from the main page: «‹ Volver» to the main page`, (await p.locator('.hmap').count()) === 0 && (await p.getAttribute('[data-rail="home"]', 'aria-current')) === 'page');
+    await p.click('[data-rail="progreso"]'); await p.waitForTimeout(60);
+    ok(`${tag} Progreso opens on the map again`, (await p.locator('.hmap').count()) === 1);
     if (w === 390) ok(`${tag} phone: the title on its own line, clear of the sound button`, await p.evaluate(() => {
       const a = document.querySelector('#top h1').getBoundingClientRect(), b = document.querySelector('#top .snd').getBoundingClientRect(); return a.top >= b.bottom - 1; }));
 
@@ -221,7 +206,7 @@ const contrast = (p, sel) => p.locator(sel).first().evaluate(e => {
     // ---------- Tabla: Mi práctica ----------
     await p.click('[data-tv="prac"]'); await p.waitForTimeout(80);
     const nums = await p.locator('.pnum b').allInnerTexts();
-    const ciePts = qs('CIE', 'T12').length * 10, now = qs('MAT', 'T01').length * 10 + Math.floor(t1 / 2) * 10;
+    const t1 = qs('CIE', 'T01').length, ciePts = qs('CIE', 'T12').length * 10, now = qs('MAT', 'T01').length * 10 + Math.floor(t1 / 2) * 10;
     ok(`${tag} Mi práctica: this week ${now} and last week ${ciePts}`, nums[0] === String(now) && nums[1] === String(ciePts));
     ok(`${tag} Mi práctica: 8 weeks, current in yellow, «N pruebas» under each`, (await p.locator('.wk4').count()) === 8 && (await css(p, '.wk4.cur .bt4 i', 'backgroundColor')) === 'rgb(255, 201, 60)'
       && (await p.locator('.wk4.cur .wn').innerText()) === '3 pruebas' && (await p.locator('.wk4.cur .wd b').innerText()) === TX.progresoSemanaActual);

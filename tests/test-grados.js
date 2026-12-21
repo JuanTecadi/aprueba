@@ -81,9 +81,13 @@ const own = async p => { await rail(p, 'tabla'); await p.waitForTimeout(250); co
   ok('4to: the points chip shows 140', (await ptsNum(p)) === 140);
   ok('4to: own row on the 4to board = 140', (await own(p)) === 140);
   await rail(p, 'progreso');
-  ok('4to: the summary «Todo 4to»', (await p.locator('.pgr b').innerText()) === 'Todo 4to');
-  await p.click('[data-go="CIE"]'); await p.waitForTimeout(80);
-  ok('4to: the Ciencias map shows the 4to Tema icons and the small tile «Todo 4to»', (await p.locator('.tc4 .tch .ic').count()) === 12 && (await p.locator('.pmt.pmg b').innerText()) === 'Todo 4to');
+  ok('4to: the heat map with the 4to pill and four panels of 12 tiles', (await p.locator('#top .gpill').innerText()) === '4to' && (await p.locator('.hpan').count()) === 4
+    && (await p.locator('.hpan.m-CIE .hx:not(.hoff)').count()) === 12);
+  await p.click('.hpan.m-CIE'); await p.waitForTimeout(80);
+  ok('4to: the Ciencias panel opens the 4to Ciencias screen with its Tema icons', (await p.locator('.ttile .tslot use').count()) === 12
+    && await p.evaluate(() => [...document.querySelectorAll('.ttile .tslot use')].every(u => document.querySelector(u.getAttribute('href')))));
+  await p.click('#back'); await p.waitForTimeout(80);
+  ok('4to: «‹ Volver» back to the 4to map', (await p.locator('.hmap').count()) === 1 && (await p.locator('#top .gpill').innerText()) === '4to');
 
   // Configuración: the grade row, «Cambiar», «‹ Volver» leaves without changing
   await rail(p, 'config');
@@ -116,8 +120,7 @@ const own = async p => { await rail(p, 'tabla'); await p.waitForTimeout(250); co
   await rail(p, 'home');
   ok('6to: own row on the 6to board shows «–» (no points in 6to)', (await own(p)) === 0);
   await rail(p, 'progreso');
-  ok('6to: the summary shows nothing started (the 4to answers stay in 4to)', (await p.locator('.ppct').allInnerTexts()).every(x => x === '0 %')
-    && (await p.locator('.pini').allInnerTexts()).every(x => x.startsWith('0 ')));
+  ok('6to: the map shows nothing coloured (the 4to answers stay in 4to)', (await p.locator('.hpan .hx:not(.h0):not(.hoff)').count()) === 0 && (await p.locator('.hpan .tck').count()) === 0);
   const ids6 = await playTodo(p, i => i < 5);
   ok('6to Prueba: only 6to questions', ids6.every(id => /^[A-Z]{3}6-/.test(id)));
   db = await mockdb(p);

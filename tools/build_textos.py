@@ -45,10 +45,8 @@ FIXED = {
     "resultadoTitulo": [], "resultadoCorrectas": ["c", "n"], "resultadoCorrectasSub": [],
     "resultadoPuntos": ["p"], "nivel5": ["tema"], "otraPrueba": [], "misRespuestas": [],
     "respuestaCorrecta": [],
-    # Progreso (maps)
-    "mapaTodoTab": ["grado"], "mapaTodoTitulo": [], "mapaTitulo": ["materia"], "mapaAunNo": [],
-    "mapaPorPracticar": [], "mapaDominado": [], "mapaNota": ["p"],
-    "mapaTemasIniciados": ["n", "total"], "mapaResumenNota": [],
+    # Progreso: the heat map (21 December 2026; the summary and the Materia maps removed)
+    "mapaTodoTitulo": [], "mapaNota2": [], "mapaPanel": ["materia", "d", "total"], "mapaDominado": [],
     # Tabla: «Posiciones» and «Mi práctica»
     "tablaTitulo": [], "tablaPosiciones": [], "tablaPractica": [], "tablaSemana": [], "tablaMes": [],
     "tablaSiempre": [], "tablaSwitch": [], "tablaDentroNota": [], "tablaFueraNota": [],
@@ -66,7 +64,6 @@ FIXED = {
     "introTotalTema": ["n"], "introTotalMateria": ["n", "materia"], "introTotalGrado": ["n", "grado"],
     "resultadoTotalTema": ["n"], "resultadoTotalMateria": ["n", "materia"], "resultadoTotalGrado": ["n", "grado"],
     "chipTema": ["p"], "chipMateria": ["p", "materia"], "verTablaMateria": ["p", "materia"],
-    "mapaDe": ["materia"],
     # Tabla redesign (decided 12 November 2026)
     "tablaPeriodo": [], "tablaMateria": [], "tablaFiltro": ["periodo", "materia"],
     # Ayuda with videos and the help video on the login (decided 23 November 2026)
