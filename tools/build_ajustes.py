@@ -106,8 +106,8 @@ def grades(v):
 
 RULES = {
     'preguntasPorPrueba': whole(1, 30),
-    'puntosPorCorrecta': whole(1, 100),
-    'puntosPorIncorrecta': whole(0, 100),
+    'puntosPorCorrecta': whole(1, 50),     # 21 Dec 2026: the same cap as save_prueba
+    'puntosPorIncorrecta': whole(0, 50),
     'mensajeAltoDesde': share(0.01, 1),
     'mensajeMedioDesde': share(0, 0.99),
     'mascotaFelizDesde': share(0.01, 1),
