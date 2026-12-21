@@ -29,6 +29,7 @@ const OTHERS = [
 
 async function newPage(b, o = {}) {
   const ctx = await b.newContext({ viewport: { width: o.w || 1180, height: o.h || 820 } });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("aprueba.v03.avanceCard")) localStorage.setItem("aprueba.v03.avanceCard", "\"shown\""); } catch (e) {} });   // 21 Dec 2026: the one-time explainer card is tested in test-avance.js
   if (o.db) await ctx.addInitScript(d => { if (!localStorage.getItem('mock.db')) localStorage.setItem('mock.db', d); }, o.db);
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
   await p.route('**/cdn.jsdelivr.net/**', r => r.fulfill({ contentType: 'application/javascript', body: MOCK }));

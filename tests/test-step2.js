@@ -9,6 +9,7 @@ const res = []; const ok = (n, c) => res.push([c ? 'PASS' : 'FAIL', n]);
   const b = await chromium.launch();
   for (const [w, h] of [[1180, 820], [820, 1180], [390, 844]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
+    await ctx.addInitScript(() => { try { if (!localStorage.getItem("aprueba.v03.avanceCard")) localStorage.setItem("aprueba.v03.avanceCard", "\"shown\""); } catch (e) {} });   // 21 Dec 2026: the one-time explainer card is tested in test-avance.js
     const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     await p.route('**/cdn.jsdelivr.net/**', r => r.fulfill({ contentType: 'application/javascript', body: MOCK }));
     await p.goto('http://localhost:8765/', { waitUntil: 'networkidle' });

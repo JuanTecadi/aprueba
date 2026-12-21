@@ -30,6 +30,9 @@ FIXED = {
     # Main page «Pruebas» and Materia screen
     "hola": ["nombre"], "invitacion": ["n"], "tipoGrado": ["grado"], "opinion": [],
     "materiaSub": [], "todosLosTemas": ["materia"], "temaN": ["n"],
+    # Progress on the Tema tiles (decided 18 December 2026): the switch, the screen-reader line, the one-time card
+    "avanceSwitch": [], "avanceTema": ["p"], "avanceCardTitulo": [], "avanceCard1": [], "avanceCard2": ["p"],
+    "avanceCard3": [], "avanceCard4": [], "avanceCardBoton": [],
     # Prueba intro (game card)
     "introGrado": ["grado"], "introGradoSub": [], "introMateria": ["materia"],
     "introMateriaSub": ["materia"], "introTema": ["tema"], "introTemaSub": ["materia", "n"],

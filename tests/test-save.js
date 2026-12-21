@@ -9,6 +9,7 @@ const results = []; const ok = (name, cond) => results.push([cond ? 'PASS' : 'FA
 
 async function newPage(b, opts = {}) {
   const ctx = await b.newContext({ viewport: { width: opts.w || 1180, height: opts.h || 820 }, colorScheme: opts.dark ? 'dark' : 'light' });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("aprueba.v03.avanceCard")) localStorage.setItem("aprueba.v03.avanceCard", "\"shown\""); } catch (e) {} });   // 21 Dec 2026: the one-time explainer card is tested in test-avance.js
   if (opts.db) await ctx.addInitScript(d => { if (!localStorage.getItem('mock.db')) localStorage.setItem('mock.db', d); }, opts.db);
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
   await p.route('**/cdn.jsdelivr.net/**', r => r.fulfill({ contentType: 'application/javascript', body: MOCK }));

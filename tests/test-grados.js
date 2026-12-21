@@ -16,6 +16,7 @@ const byStem = {}; for (const g in BANKS) for (const q of BANKS[g].questions) by
 
 async function newPage(b, w = 1180, h = 820) {
   const ctx = await b.newContext({ viewport: { width: w, height: h } });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("aprueba.v03.avanceCard")) localStorage.setItem("aprueba.v03.avanceCard", "\"shown\""); } catch (e) {} });   // 21 Dec 2026: the one-time explainer card is tested in test-avance.js
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
   p.files = []; p.on('request', r => { const m = r.url().match(/questions-\w+\.json/); if (m) p.files.push(m[0]); });
   await p.route('**/cdn.jsdelivr.net/**', r => r.fulfill({ contentType: 'application/javascript', body: MOCK }));

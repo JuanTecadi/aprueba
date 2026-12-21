@@ -17,6 +17,7 @@ const VIDS = [['ayuda', 'videoAyuda', '1:00', '4,0'], ['estudiantes', 'videoEstu
 
 async function newPage(b, w = 1180, h = 820) {
   const ctx = await b.newContext({ viewport: { width: w, height: h } });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem("aprueba.v03.avanceCard")) localStorage.setItem("aprueba.v03.avanceCard", "\"shown\""); } catch (e) {} });   // 21 Dec 2026: the one-time explainer card is tested in test-avance.js
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
   // The test browser may not decode H.264, so the check is that the app starts playback: each play() call is recorded
   await p.addInitScript(() => { const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.dataset.played = '1'; return pl.call(this); }; });

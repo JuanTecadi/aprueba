@@ -121,6 +121,7 @@ RULES = {
     'temasPorMateria': whole(1, 20),
     'gradosDisponibles': grades,
     'enlaceOpinion': link,
+    'avanceDesde': share(0.01, 0.5),       # 18 Dec 2026: a Tema tile shows its bar from this share of questions right
     # Leaderboard, Tabla de posiciones (4 November 2026)
     'tablaTop': topn,
     'progresoSemanas': whole(2, 26),

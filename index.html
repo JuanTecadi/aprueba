@@ -994,6 +994,61 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
 /* Tabla: the line above the list (top 20) and «Te faltan {n} puntos» under it */
 .tlist5 .ttop5 { margin: -4px 0 0; padding: 0 6px 10px; font-size: 14px; line-height: 1.4; color: var(--muted2); }
 .tlist5 .tfalta { margin: 0; padding: 12px 6px 2px; font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--ink); }
+
+/* 18 Dec 2026: progress on the Tema tiles («Ver mi avance», sketch v4) */
+.avsw { display: flex; align-items: center; gap: 12px; margin-left: auto; color: #fff; font-weight: 700; font-size: 16px; }
+.tg.tgs { width: 44px; height: 26px; border-radius: 13px; }
+.tg.tgs::before { inset: -15px -6px; }
+.tg.tgs span { top: 3px; left: 3px; width: 20px; height: 20px; }
+.tg.tgs[aria-checked="true"] { background: var(--sun); }
+.tg.tgs[aria-checked="true"] span { left: 21px; background: var(--ink); }
+.ttile.tav { gap: 4px; }
+.ttile.tav .thd { display: flex; align-items: center; gap: 6px; align-self: stretch; min-height: 26px; }
+.ttile.tav .thd .tno { color: #47506A; white-space: nowrap; }
+.ttile.tav .thd .tpts { white-space: nowrap; }
+.ttile.tav .thd .tpts { position: static; margin-left: auto; }
+.ttile.tav .tslot { height: 46px; } .ttile.tav .tslot .ic { width: 46px; height: 46px; } .ttile.tav .tslot .tnum { font-size: 38px; }
+.tck { width: 24px; height: 24px; border-radius: 50%; background: var(--sun); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.tck svg { width: 15px; height: 15px; }
+.tbar { display: flex; align-items: center; gap: 12px; align-self: stretch; }
+.tbk { flex: 1; height: 8px; border-radius: 4px; background: var(--mt-s, #E3F4FC); overflow: hidden; }
+.tbk i { display: block; height: 100%; border-radius: 4px; background: var(--mt); min-width: 8px; }
+.tbar b { font-weight: 700; font-size: 16px; color: var(--mt); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (min-width: 600px) and (max-width: 959px) { .ttile.tav .tslot { height: 40px; } .ttile.tav .tslot .ic { width: 40px; height: 40px; } }
+@media (max-width: 599px) {
+  .mpage .avsw { margin: 2px 0 0; order: 3; }
+  .ttile.tav { gap: 3px; }
+  .ttile.tav .thd { min-height: 22px; gap: 4px; }
+  .ttile.tav .thd .tpts { position: absolute; top: 42px; right: 10px; padding: 3px 8px; font-size: 12px; }   /* the chip moves to the icon row, so «Tema N» and the ✓ keep one line */
+  .tck { width: 20px; height: 20px; } .tck svg { width: 13px; height: 13px; }
+  .ttile.tav .tslot { height: 34px; } .ttile.tav .tslot .ic { width: 34px; height: 34px; } .ttile.tav .tslot .tnum { font-size: 30px; }
+  .tbar { gap: 8px; } .tbar b { font-size: 14px; } .tbk { height: 7px; }
+}
+/* The explainer card: over the Materia screen once, and in Ayuda */
+.aover .box { width: min(520px, 100%); padding: 24px 26px 22px; color: var(--ink); max-height: calc(100vh - 48px); overflow: auto; }
+.aover h2, .acard h2 { font-family: var(--display); font-weight: 800; font-size: 24px; margin: 0 0 14px; }
+.asample { position: relative; width: 260px; max-width: 100%; margin: 4px auto 16px; background: #fff; border-radius: 18px; padding: 16px 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 0 0 2px #E1E5EE, 0 6px 16px rgba(22,33,58,.12); }
+.asample .thd { display: flex; align-items: center; gap: 6px; }
+.asample .tno { font-size: 14px; font-weight: 700; color: #47506A; }
+.asample .tpts { background: var(--mt-s); color: var(--mt); border-radius: 999px; padding: 4px 10px; font-weight: 700; font-size: 13px; }
+.asample .tslot { color: var(--mt); } .asample .tslot .ic { width: 40px; height: 40px; stroke-width: 1.7; }
+.askel { display: flex; flex-direction: column; gap: 6px; } .askel i { display: block; height: 12px; border-radius: 6px; background: #E6E9F0; width: 80%; } .askel i + i { width: 55%; }
+.amk { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.amkw { position: relative; display: inline-flex; }
+.asample .thd .amkw:last-child { margin-left: auto; }
+.asample .tbar { flex: 1; } .asample > .amkw { align-self: stretch; }
+.amkw > .amk { position: absolute; top: -15px; right: -13px; box-shadow: 0 0 0 2px #fff; }
+.amsw { display: inline-block; flex: none; margin-top: -1px; pointer-events: none; }
+.amsw::before { display: none; }
+.tg.amsw { background: var(--sun); } .tg.amsw span { left: 21px; background: var(--ink); }
+.alines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.alines li { display: flex; gap: 12px; align-items: flex-start; font-size: 16.5px; line-height: 1.35; }
+.alines li .amk { margin-top: 1px; }
+.aover .aok { display: block; width: 100%; height: 56px; border: 0; border-radius: 16px; margin-top: 18px; font: inherit; font-weight: 800; font-size: 18px; cursor: pointer; }
+.ayuda2 .acard { grid-column: 1 / -1; background: #fff; color: var(--ink); border-radius: 22px; padding: 20px 28px; }
+.ayuda2 .acard .asample { margin: 0; flex: none; }
+@media (min-width: 600px) { .ayuda2 .acard { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 8px 28px; align-items: center; } .ayuda2 .acard h2 { grid-column: 1 / -1; margin-bottom: 4px; } }
+@media (max-width: 599px) { .ayuda2 .acard { padding: 18px 18px 20px; } .ayuda2 .acard .asample { margin: 4px auto 14px; } .aover .box { padding: 20px 18px 18px; } .alines li { font-size: 16px; } }
 </style>
 </head>
 <body>
@@ -1910,6 +1965,7 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
           <ul class="alist">${lines.map(([k, ic]) => `<li><span class="aic">${micon(ic)}</span><span>${esc(t('textos.' + k, vars))}</span></li>`).join('')}</ul>
         </div>
         <img class="chivo" src="${chivo('pensando')}" alt="" aria-hidden="true">
+        <section class="acard"><h2>${esc(t('textos.avanceCardTitulo'))}</h2>${avanceCardBody(BANK.materias[0].id)}</section>
         <section class="vcard"><h2>${esc(t('textos.ayudaVideos'))}</h2><div class="vgrid">${VIDEOS.map(vTile).join('')}</div><p class="copy">${esc(t('textos.copyright'))}</p></section>
       </section>`;
     app.querySelectorAll('[data-video]').forEach(b => b.onclick = () => { go('ayuda', { video: b.dataset.video }); playIn(app); });
@@ -1934,21 +1990,69 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
     });
   }
   addEventListener('resize', () => { if (document.querySelector('.ttile .tn')) fitTemaNames(); });
+  // 18 Dec 2026 (sketch v4): progress on the Tema tiles. With «Ver mi avance» on (the default; kept on the device like
+  // sound) «Tema N» moves to the top-left corner, the icon is 46 px (34 px on phones), and from avanceDesde a thin bar
+  // with the real % (rounded down, as the maps) sits at the bottom in the Materia colour; from level 5 a yellow ✓ follows
+  // «Tema N» (screen readers: «Dominado»). Off, or below avanceDesde, the tile shows no bar.
+  const KEY_AVANCE = 'aprueba.v03.avance', KEY_AVCARD = 'aprueba.v03.avanceCard';
+  const avanceOn = () => load(KEY_AVANCE, 'on') !== 'off';
+  const avanceDesde = () => (CFG.avanceDesde == null ? 0.05 : CFG.avanceDesde);
+  const temaAvance = (P, mid, tid) => { const x = P[mid + '|' + tid];
+    if (!x || !x.n || x.c / x.n < avanceDesde()) return null;
+    return { p: pctOf(x), dom: level(x) === LVMAX() }; };
+  const tck = () => `<span class="tck" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5l4.2 4.2L18.5 7.8"/></svg></span>`;
+  const tbar = p => `<span class="tbar" aria-hidden="true"><span class="tbk"><i style="width:${p}%"></i></span><b>${p} %</b></span>`;
+  function temaTile(m, n, x, av, P) {
+    const name = `<b class="tn">${esc(x.name).replace(/–/g, '\u2060–\u2060')}</b>`, icon = temaIcon(m.id, x.id) || `<span class="tnum" aria-hidden="true">${n}</span>`;
+    if (!av) return `<button class="ttile" data-t="${x.id}">${tpts(m.id, x.id)}<span class="tslot">${icon}</span>${name}<span class="tno">${esc(t('textos.temaN', { n }))}</span></button>`;
+    const a = temaAvance(P, m.id, x.id);
+    const sr = a ? `<span class="sr">${esc(t('textos.avanceTema', { p: a.p }))}${a.dom ? '. ' + esc(t('textos.mapaDominado')) : ''}</span>` : '';
+    return `<button class="ttile tav${a ? ' hasbar' : ''}" data-t="${x.id}"><span class="thd"><span class="tno">${esc(t('textos.temaN', { n }))}</span>${a && a.dom ? tck() : ''}${tpts(m.id, x.id)}</span>`
+      + `<span class="tslot">${icon}</span>${name}${a ? tbar(a.p) : ''}${sr}</button>`;
+  }
+  // The one-time explainer card (18 Dec 2026): when the first bar appears on this device, over the Materia screen; the same
+  // card (without the button) in Ayuda. A sample tile with numbered marks points at the bar, the ✓ and the points.
+  function avanceCardBody(m) {
+    const mk = i => `<span class="amk" aria-hidden="true">${i}</span>`;
+    const at = (i, html) => `<span class="amkw">${html}${mk(i)}</span>`;
+    const tile = `<div class="asample" aria-hidden="true" style="--mt:var(--${m.toLowerCase()}-t);--mt-s:var(--${m.toLowerCase()}-s)">
+      <span class="thd"><span class="tno">${esc(t('textos.temaN', { n: 1 }))}</span>${at(2, tck())}${at(3, `<span class="tpts">${esc(t('textos.puntosTotales', { n: 120 }))}</span>`)}</span>
+      <span class="tslot">${micon(m)}</span><span class="askel"><i></i><i></i></span>${at(1, tbar(84))}</div>`;
+    const sw = '<span class="tg tgs amsw" aria-hidden="true"><span></span></span>';
+    const lines = [1, 2, 3, 4].map(i => `<li>${i === 4 ? sw : mk(i)}<span>${esc(t('textos.avanceCard' + i, { p: Math.round(CFG.niveles[LVMAX() - 1].desde * 100) }))}</span></li>`).join('');
+    return `${tile}<ol class="alines">${lines}</ol>`;
+  }
+  function openAvanceCard(m) {
+    save(KEY_AVCARD, 'shown');
+    const back = document.activeElement, d = document.createElement('div');
+    d.className = 'vover aover';
+    d.innerHTML = `<div class="box" role="dialog" aria-modal="true" aria-labelledby="aover-t"><h2 id="aover-t">${esc(t('textos.avanceCardTitulo'))}</h2>${avanceCardBody(m)}
+      <button class="b-pri aok" type="button" id="aok">${esc(t('textos.avanceCardBoton'))}</button></div>`;
+    document.body.appendChild(d);
+    const close = () => { d.remove(); document.removeEventListener('keydown', esc_); if (back && back.focus) back.focus(); };
+    const esc_ = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', esc_);
+    d.querySelector('#aok').onclick = close;
+    d.onclick = e => { if (e.target === d) close(); };
+    d.querySelector('#aok').focus();
+  }
   function viewMateria() {
-    const m = materia(state.materia);
+    const m = materia(state.materia), av = avanceOn(), P = av ? perf() : null;
     head({ back: ['back', 'textos.volver', () => go('home')], icon: `<span class="tic2">${micon(m.id)}</span>`, title: m.name, pill: true });
-    const tiles = temaSlots(m).map(({ n, tema: x }) => x
-      ? `<button class="ttile" data-t="${x.id}">${tpts(m.id, x.id)}<span class="tslot">${temaIcon(m.id, x.id) || `<span class="tnum" aria-hidden="true">${n}</span>`}</span><b class="tn">${esc(x.name).replace(/–/g, '\u2060–\u2060')}</b><span class="tno">${esc(t('textos.temaN', { n }))}</span></button>`
+    const tiles = temaSlots(m).map(({ n, tema: x }) => x ? temaTile(m, n, x, av, P)
       : `<div class="ttile off" aria-disabled="true"><span class="tno">${esc(t('textos.temaN', { n }))}</span></div>`).join('');
+    const sw = `<div class="avsw"><span id="avl">${esc(t('textos.avanceSwitch'))}</span><button type="button" class="tg tgs" id="avsw" role="switch" aria-checked="${av}" aria-labelledby="avl"><span aria-hidden="true"></span></button></div>`;
     app.innerHTML = `
-      <section class="page mpage" style="--mt:var(--${m.id.toLowerCase()}-t);--mt-s:var(--${m.id.toLowerCase()}-s)">
-        <div class="mhead3"><p>${esc(t('textos.materiaSub'))}</p>
+      <section class="page mpage${av ? ' avon' : ''}" style="--mt:var(--${m.id.toLowerCase()}-t);--mt-s:var(--${m.id.toLowerCase()}-s)">
+        <div class="mhead3"><p>${esc(t('textos.materiaSub'))}</p>${sw}
           <button class="mtodo" id="all">${micon(m.id)}<span>${esc(t('textos.todosLosTemas', { materia: m.name }))}</span></button></div>
         <div class="ttiles">${tiles}</div>
       </section>`;
     document.getElementById('all').onclick = () => go('intro', { pick: { tipo: 'materia', mid: m.id } });
+    document.getElementById('avsw').onclick = () => { save(KEY_AVANCE, av ? 'off' : 'on'); viewMateria(); document.getElementById('avsw').focus(); };
     fitTemaNames(); if (document.fonts) document.fonts.ready.then(fitTemaNames);   // again once the display font is in
     app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => go('intro', { pick: { tipo: 'tema', mid: m.id, tid: b.dataset.t } }));
+    if (av && app.querySelector('.tbar') && load(KEY_AVCARD, null) !== 'shown') openAvanceCard(m.id);
   }
 
   function pickLabels(pick) {

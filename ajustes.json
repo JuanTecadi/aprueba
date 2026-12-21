@@ -36,6 +36,7 @@
     "6to"
   ],
   "enlaceOpinion": "https://docs.google.com/forms/d/e/1FAIpQLScpZcqUPk7Q1vfJWXuvwii5pjD6iXg_TIpUK_zy-gcLn4PtdQ/viewform",
+  "avanceDesde": 0.05,
   "niveles": [
     {
       "desde": 0.0,
