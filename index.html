@@ -954,6 +954,23 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
   .hgrid { gap: 3px; } .hx { padding: 2px 3px; border-radius: 5px; gap: 2px; } .hx b { font-size: 10px; line-height: 14px; }
   .hx .tck { width: 13px; height: 13px; } .hx .tck svg { width: 9px; height: 9px; }
 }
+/* 30 Dec 2026: progress on the main page tiles (the same «Ver mi avance» switch): a bar and the % at the foot, the ✓ in the corner */
+.hlead { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-right: 246px; position: relative; z-index: 1; }
+.hlead .avsw { color: var(--on-dark); }
+.mtile, .gtile { position: relative; }
+.hbar { display: contents; }
+.hbar .tbar { position: absolute; left: 18px; right: 18px; bottom: 16px; font-family: var(--body, inherit); }
+.hbar .tbk { background: rgba(255,255,255,.3); } .hbar .tbk i { background: #fff; } .hbar .tbar b { color: #fff; }
+.gtile .hbar .tbk { background: rgba(22,33,58,.2); } .gtile .hbar .tbk i { background: var(--ink); } .gtile .hbar .tbar b { color: var(--ink); }
+.hbar .tck { position: absolute; top: 12px; right: 12px; }
+.gtile .hbar .tck { background: var(--ink); color: var(--sun); }
+.mtile.hav, .gtile.hav { padding-bottom: 38px; }
+@media (min-width: 600px) and (max-width: 959px) { .hlead { margin-right: 0; } .hbar .tbar { left: 14px; right: 14px; bottom: 14px; } }
+@media (max-width: 599px) {
+  .hlead { margin-right: 0; }
+  .hbar .tbar { left: 14px; right: 14px; bottom: 10px; } .hbar .tck { top: 10px; right: 10px; }
+  .mtile.hav { padding-bottom: 32px; gap: 6px; } .mtile.hav .ic { width: 42px; height: 42px; } .gtile.hav { padding-bottom: 30px; }
+}
 </style>
 </head>
 <body>
@@ -1802,21 +1819,32 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
     return state.homeLine ? `<p class="hmsg">${esc(state.homeLine)}</p>` : '';
   }
 
+  // 30 Dec 2026: the main page tiles show the Materia's and the grade's share answered correctly, by the same rules as the
+  // Tema tiles (rounded down, from avanceDesde, ✓ from level 5) and the same switch. The grade counts every question.
+  function homeBar(x) {
+    const a = avanceDe(x); if (!a) return '';
+    return `<span class="hbar">${tbar(a.p)}${a.dom ? tck() : ''}<span class="sr">${esc(t('textos.avanceTotal', { p: a.p }))}${a.dom ? '. ' + esc(t('textos.mapaDominado')) : ''}</span></span>`;
+  }
   function viewHome() {
     head({ title: t('textos.hola', { nombre: state.user }) });
+    const av = avanceOn(), P = av ? perf() : {};
+    const G = BANK.materias.reduce((g, m) => { const x = P[m.id]; return x ? { c: g.c + x.c, n: g.n + x.n } : g; }, { c: 0, n: 0 });
+    const bar = {}; BANK.materias.forEach(m => { bar[m.id] = homeBar(P[m.id]); }); const gbar = homeBar(G);
+    const anyBar = BANK.materias.some(m => bar[m.id]);   // once one Materia has a bar, all four leave its room, so the icons stay level
     app.innerHTML = `
       <section class="page hpage">
         ${lineaHome()}
-        <p class="lead">${esc(t('textos.invitacion', { n: CFG.preguntasPorPrueba }))}</p>
+        <div class="hlead"><p class="lead">${esc(t('textos.invitacion', { n: CFG.preguntasPorPrueba }))}</p>${avanceSw(av)}</div>
         <div class="hgrid">
           <div class="htiles">
-            ${BANK.materias.map(m => `<button class="mtile m-${m.id}" data-m="${m.id}">${micon(m.id)}<span>${esc(m.name)}</span></button>`).join('')}
-            <button class="gtile" id="c-grado">${micon('ALL')}<span>${esc(t('textos.tipoGrado'))}</span></button>
+            ${BANK.materias.map(m => `<button class="mtile m-${m.id}${anyBar ? ' hav' : ''}" data-m="${m.id}">${micon(m.id)}<span>${esc(m.name)}</span>${bar[m.id]}</button>`).join('')}
+            <button class="gtile${gbar ? ' hav' : ''}" id="c-grado">${micon('ALL')}<span>${esc(t('textos.tipoGrado'))}</span>${gbar}</button>
           </div>
           ${CFG.enlaceOpinion ? `<a class="b b-sec on-dark" href="${esc(CFG.enlaceOpinion)}" target="_blank" rel="noopener">${esc(t('textos.opinion'))}</a>` : ''}
         </div>
         <img class="deco" src="${chivo('saludo')}" alt="" aria-hidden="true">
       </section>`;
+    bindAvanceSw(av, viewHome);
     document.getElementById('c-grado').onclick = () => go('intro', { pick: { tipo: 'grado' } });
     app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => go('materia', { materia: b.dataset.m, desdeMapa: false }));
   }
@@ -1902,9 +1930,11 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
   const KEY_AVANCE = 'aprueba.v03.avance', KEY_AVCARD = 'aprueba.v03.avanceCard';
   const avanceOn = () => load(KEY_AVANCE, 'on') !== 'off';
   const avanceDesde = () => (CFG.avanceDesde == null ? 0.05 : CFG.avanceDesde);
-  const temaAvance = (P, mid, tid) => { const x = P[mid + '|' + tid];
-    if (!x || !x.n || x.c / x.n < avanceDesde()) return null;
-    return { p: pctOf(x), dom: level(x) === LVMAX() }; };
+  const avanceDe = x => !x || !x.n || x.c / x.n < avanceDesde() ? null : { p: pctOf(x), dom: level(x) === LVMAX() };
+  const temaAvance = (P, mid, tid) => avanceDe(P[mid + '|' + tid]);
+  // The switch, on the main page and on the Materia screen: one choice for both
+  const avanceSw = av => `<div class="avsw"><span id="avl">${esc(t('textos.avanceSwitch'))}</span><button type="button" class="tg tgs" id="avsw" role="switch" aria-checked="${av}" aria-labelledby="avl"><span aria-hidden="true"></span></button></div>`;
+  const bindAvanceSw = (av, view) => { document.getElementById('avsw').onclick = () => { save(KEY_AVANCE, av ? 'off' : 'on'); view(); document.getElementById('avsw').focus(); }; };
   const tck = () => `<span class="tck" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5l4.2 4.2L18.5 7.8"/></svg></span>`;
   const tbar = p => `<span class="tbar" aria-hidden="true"><span class="tbk"><i style="width:${p}%"></i></span><b>${p} %</b></span>`;
   function temaTile(m, n, x, av, P) {
@@ -1946,15 +1976,14 @@ body.s-read .wmpil { color: rgba(22,33,58,.17); }
     head({ back: ['back', 'textos.volver', () => state.desdeMapa ? go('progreso') : go('home')], icon: `<span class="tic2">${micon(m.id)}</span>`, title: m.name, pill: true });
     const tiles = temaSlots(m).map(({ n, tema: x }) => x ? temaTile(m, n, x, av, P)
       : `<div class="ttile off" aria-disabled="true"><span class="tno">${esc(t('textos.temaN', { n }))}</span></div>`).join('');
-    const sw = `<div class="avsw"><span id="avl">${esc(t('textos.avanceSwitch'))}</span><button type="button" class="tg tgs" id="avsw" role="switch" aria-checked="${av}" aria-labelledby="avl"><span aria-hidden="true"></span></button></div>`;
     app.innerHTML = `
       <section class="page mpage${av ? ' avon' : ''}" style="--mt:var(--${m.id.toLowerCase()}-t);--mt-s:var(--${m.id.toLowerCase()}-s)">
-        <div class="mhead3"><p>${esc(t('textos.materiaSub'))}</p>${sw}
+        <div class="mhead3"><p>${esc(t('textos.materiaSub'))}</p>${avanceSw(av)}
           <button class="mtodo" id="all">${micon(m.id)}<span>${esc(t('textos.todosLosTemas', { materia: m.name }))}</span></button></div>
         <div class="ttiles">${tiles}</div>
       </section>`;
     document.getElementById('all').onclick = () => go('intro', { pick: { tipo: 'materia', mid: m.id } });
-    document.getElementById('avsw').onclick = () => { save(KEY_AVANCE, av ? 'off' : 'on'); viewMateria(); document.getElementById('avsw').focus(); };
+    bindAvanceSw(av, viewMateria);
     fitTemaNames(); if (document.fonts) document.fonts.ready.then(fitTemaNames);   // again once the display font is in
     app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => go('intro', { pick: { tipo: 'tema', mid: m.id, tid: b.dataset.t } }));
     if (av && app.querySelector('.tbar') && load(KEY_AVCARD, null) !== 'shown') openAvanceCard(m.id);
